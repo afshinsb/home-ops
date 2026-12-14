@@ -26,6 +26,14 @@ Start with the [starter file](../examples/starter.json) in `local/catalog.json`.
 - Choose `media`, `storage`, `admin` or `tools`. Each group contains a `services` array. See [the demo catalog](../examples/catalog.json) for all four.
 - Choose a glyph from [registry.js](../src/registry.js). Supply a plain HTTP or HTTPS URL or omit `href` for a detail view. The server does not probe your URLs. A link alone carries no health information.
 
+## Launcher editor
+
+The lock prevents accidental moves. Anyone using this browser profile can unlock the layout. Start from Overview or Applications. While unlocked, tap a category name to rename it or choose a new symbol. Use Position to reorder an item without dragging. Removing a category transfers its apps to the first remaining category. At least one category stays available.
+
+Choose **Done** before switching pages. Cancel, Escape outside a dialog, changing sections or reloading discards unsaved edits. The browser stores the saved layout for this origin in local storage. Clearing site data removes custom shortcuts. Keep credentials and signed URLs out of the editor.
+
+Catalog apps keep their original IDs, including after renaming or moving. Their health indicators still describe the original service check even if you change the shortcut URL. Browser-created links have no automatic health probe. Use the catalog and telemetry feed for shared apps with service checks. Removing a shortcut affects only this layout.
+
 ## Telemetry
 
 Use **one writer** for `local/telemetry.json`. The Linux collector is optional. Stop it before using a custom producer. It samples every two seconds and refuses to replace a feed owned by a different producer. Use `python3 collect.py --once` for a single sample.
@@ -116,4 +124,4 @@ Inside Docker the server listens on all container interfaces. Compose publishes 
 
 ### Verify the download
 
-Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.0.0.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
+Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.1.0.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.

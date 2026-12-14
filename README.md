@@ -60,6 +60,16 @@ Open **[127.0.0.1:8080](http://127.0.0.1:8080/)** in a modern browser. The **Dem
 </tr>
 </table>
 
+## Arrange your apps
+
+Select the **lock** beside **All apps**. Icons begin to wiggle and their links stay closed while you arrange them.
+
+- **Drag an app** to reorder it or move it into another category. Drag the category name to move the whole row.
+- **Tap an icon** to change its name, link, description, symbol, category or position. Use **+ App** and **+ Category** to add your own.
+- **Done** saves and locks. **Cancel** discards the edits. To restore the original catalog, unlock, select the reset arrow twice, then choose **Done**.
+
+Changes stay in this browser. The demo and local workspace have separate layouts. [Learn how the editor handles links and health checks](docs/guide.md#launcher-editor).
+
 ## Make it yours
 
 For a Python installation, stop the demo with **Ctrl C**. Copy the starter file once, then edit the example link in `local/catalog.json`.

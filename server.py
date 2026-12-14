@@ -11,7 +11,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -222,7 +222,7 @@ def serve(args):
     options = dict(version=VERSION, demo=args.demo, weather=args.weather, photos=args.photos)
     src = ROOT/'src'
     scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps((src/'styles.css').read_text(encoding='utf-8'))+';']
-    scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','weather.js','dashboard.js')]
+    scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','weather.js','editor.js','dashboard.js')]
     bundle = ("(() => {\n'use strict';\n"+'\n'.join(scripts)+'\n})();').encode()
     allowed = {f'{host}:{args.port}' for host in ('localhost','127.0.0.1')}
 

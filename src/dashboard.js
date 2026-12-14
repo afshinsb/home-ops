@@ -381,7 +381,7 @@ function appCard(app) {
     <span class="ho-app-body"><strong>${escapeHTML(app.name)}</strong><small>${escapeHTML(app.description)}</small></span>
     `;
   const action = app.href ?
-    `<a class="ho-app-link" aria-label="${escapeHTML(app.name)}" href="${escapeHTML(app.href)}" target="${state.newTabs ? '_blank' : app.target}" rel="noreferrer" data-focus="app-${key}">${text}</a>` :
+    `<a class="ho-app-link" draggable="false" aria-label="${escapeHTML(app.name)}" href="${escapeHTML(app.href)}" target="${state.newTabs ? '_blank' : app.target}" rel="noreferrer" data-focus="app-${key}">${text}</a>` :
     `<button class="ho-app-link" type="button" data-action="app-info" data-value="${key}" aria-label="${escapeHTML(app.name)}" data-focus="app-${key}">${text}</button>`;
   return `<article class="ho-app" data-name="${escapeHTML(app.name)}" aria-label="${hint}" ${state.layout === 'dock' ? '' : `data-tip="${escapeHTML(app.name)} · ${hint}"`}>${action}</article>`;
 }
@@ -408,7 +408,9 @@ function ramPanel() {
 }
 
 function appResults() {
+  if (appEditor.editing) return appEditor.rows();
   if (!state.apps.length) {
+    if (catalogChecked) return empty('No apps yet', 'Unlock the launcher to add an app.');
     return empty(state.loading && !state.catalogProblem ? 'Loading applications' : 'Application catalog unavailable',
       state.catalogProblem ? 'Refresh to reload the app catalog.' : '', 'boxes');
   }
@@ -423,19 +425,21 @@ function appResults() {
     const list = apps.filter(app => app.category === key);
     if (!list.length) return '';
     const name = escapeHTML(label);
-    const content = state.labels === 'icons' ? icon(mark,16) : state.labels === 'short' ? shortLabels[key] : name;
+    const content = state.labels === 'icons' ? icon(mark,16) : state.labels === 'short' ? escapeHTML(categories.some(([k,n])=>key===k&&label===n) ? shortLabels[key] : label.split(' ')[0]) : name;
     const heading = state.labels === 'hidden' ? '' : `<h2><button type="button" class="category-mark" data-name="${name}" data-action="category" data-value="${key}" aria-label="Filter by ${name}">${content}</button></h2>`;
     return `<section class="ho-app-category" aria-label="${name}">${heading}${grid(list)}</section>`;
   };
-  if (state.layout === 'list') return categories.map(group).join('');
-  return `<div class="directory">${categories.map(group).join('')}</div>`;
+  if (state.layout === 'list') return appEditor.groups.map(group).join('');
+  return `<div class="directory">${appEditor.groups.map(group).join('')}</div>`;
 }
 
 function appTools() {
-  const filters = [['all', 'All apps'], ['issues', 'Needs attention'], ...categories];
+  if (appEditor.editing) return appEditor.toolbar();
+  const filters = [['all', 'All apps'], ['issues', 'Needs attention'], ...appEditor.groups];
   return `<div class="app-tools">
     <select id="scope" data-focus="scope" aria-label="Application category">${filters.map(([id, label]) =>
-      `<option value="${id}" ${state.filter === id ? 'selected' : ''}>${label}</option>`).join('')}</select>
+      `<option value="${id}" ${state.filter === id ? 'selected' : ''}>${escapeHTML(label)}</option>`).join('')}</select>
+    ${appEditor.toolbar()}
   </div>`;
 }
 
@@ -570,7 +574,7 @@ function currentPage() {
 function pageContent() {
   switch (state.page) {
     case 'infrastructure': return detailInfrastructure();
-    case 'applications': return intro('Applications', `${state.apps.length || '—'} configured services across four categories.`) + appsSection();
+    case 'applications': return intro('Applications', `${state.apps.length || '—'} configured apps across ${appEditor.groups.length} categories.`) + appsSection();
     case 'network': return detailNetwork();
     case 'storage': return detailStorage();
     case 'activity': return detailActivity();
@@ -888,6 +892,7 @@ function clock() {
 }
 
 function paint({preserveFocus = true, live = false} = {}) {
+  if (live && appEditor.dragging) return;
   const main = document.getElementById('ho-main');
   const prior = document.activeElement;
   const focus = preserveFocus && main.contains(prior) ? prior.dataset.focus : null;
@@ -948,6 +953,7 @@ function paint({preserveFocus = true, live = false} = {}) {
 
 function navigate(page, {focus = true} = {}) {
   if (!sections.some(([id]) => page === id)) return;
+  appEditor.leave();
   const different = state.page !== page;
   state.page = page;
   if (location.hash !== '#' + page) history.pushState(null, '', '#' + page);
@@ -1234,7 +1240,7 @@ function paletteItems() {
   const query = state.paletteQuery.trim().toLowerCase();
   const pages = sections.map(([id, name, mark]) => ({id, name, mark, kind: 'Page'}));
   const apps = state.apps.map(app => ({id: app.id, name: app.name, app, kind: 'Application',
-    keywords: [appStatus(app)[0], app.category, app.container, app.server].join(' ')}));
+    keywords: [appStatus(app)[0], appEditor.groups.find(g=>g[0]===app.category)?.[1], app.category, app.container, app.server].join(' ')}));
   const actions = [
     {id: 'settings', name: 'Settings', mark: 'settings', kind: 'Action'},
     {id: 'notifications', name: 'Notifications', mark: 'bell', kind: 'Action'},
@@ -1267,6 +1273,7 @@ function paintPalette() {
 }
 
 function dialogContents(type, value) {
+  if (type.startsWith('layout-')) return appEditor.editor(value,type.endsWith('group'),type.startsWith('layout-new-'));
   if(type==='sections')return '<h2 id="ho-dialog-title" class="ho-sr">Sections</h2>'+`<nav class="section-sheet" aria-label="Main navigation">${sectionLinks()}</nav>`;
   if(type==='weather') return weatherUI.dialog();
   if (type === 'palette') {
@@ -1395,7 +1402,7 @@ async function refresh(manual = false) {
     if (manual || state.loading || !catalogChecked) {
       const catalog=await read('/api/catalog');
       if(!catalog)throw Error('Catalog unavailable');
-      state.apps=serviceList(catalog.groups);
+      appEditor.catalog(serviceList(catalog.groups));
       nodes=catalog.hosts.map(h=>[h.id,escapeHTML(h.name),escapeHTML(h.description),h.icon,escapeHTML(h.role)]);
       state.catalogProblem=false;
       catalogChecked=Date.now();
@@ -1727,6 +1734,7 @@ function mount() {
   window.addEventListener('resize', () => {
     if (state.modal === 'settings') scheduleIconPreview();
   });
+  appEditor.install(root);
   root.addEventListener('click', click);
   root.addEventListener('input', event => {
     if(event.target.id==='wx-query')weatherUI.search(event.target.value);
