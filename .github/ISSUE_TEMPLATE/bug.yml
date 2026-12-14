@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a problem you can reproduce
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: This is public. Replace names and addresses with fictional examples. Keep credentials, logs, private URLs and unredacted screenshots out of the report.
+  - type: input
+    id: version
+    attributes:
+      label: HOME OPS version
+      description: Check the footer in Settings.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: OS, browser and installation method
+      placeholder: Linux ARM64, Firefox, Docker Compose
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce the issue?
+      description: Try the demo workspace first. Include the expected and actual results.
+    validations:
+      required: true

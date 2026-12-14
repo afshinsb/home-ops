@@ -92,3 +92,28 @@ Keep this unauthenticated server bound to loopback. Other users or programs on t
 The dashboard reads trusted input files. Nested data can reach the browser even if a field is hidden in the interface. Exclude credentials, signed links, tokens, command lines, private addresses and raw logs. Keep private files in `local/`. Git ignores that folder by default, which does not protect files you force-add or previously committed.
 
 Preferences, saved cities and wallpaper data can persist in browser storage. Clear site data to reset them. For screenshots, use a fresh browser profile and launch with `--demo` alone. Review images before sharing.
+
+## Docker Compose
+
+From the extracted release folder, run `docker compose up --build -d`. Open [the demo](http://127.0.0.1:8080/) on the same machine. Stop it with `docker compose down`. The image builds from source with Python 3.13. No registry account is required.
+
+### Use your own data on Linux
+
+Run these commands as your normal user. Edit the copied catalog to replace the example app.
+
+```sh
+mkdir -p local
+cp -n examples/starter.json local/catalog.json
+export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
+docker compose -f compose.yaml -f compose.local.yaml up --build -d
+```
+
+The second file turns off demo mode, uses your numeric user and group IDs, and mounts the local folder read-only. Restart the dashboard after editing the catalog. Run `python3 collect.py` on the **Linux host** in a separate terminal for host readings. No Docker socket or privileged container is needed.
+
+For a custom feed on Docker Desktop, set `LOCAL_UID` and `LOCAL_GID` to numeric IDs with read access to the mounted files, or use the native Python launcher. The bundled collector cannot read macOS or Windows host metrics.
+
+Inside Docker the server listens on all container interfaces. Compose publishes only on `127.0.0.1:8080`. Keep the container on a trusted network and leave the port mapping intact. Avoid `--container` when running directly from Python.
+
+### Verify the download
+
+Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.0.0.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.

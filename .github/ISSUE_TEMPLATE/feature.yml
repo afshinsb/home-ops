@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest a change to HOME OPS
+title: "[Idea] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What task would you like to make easier?
+      description: Use fictional examples and omit private details.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How would you like it to work?

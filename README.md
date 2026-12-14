@@ -1,6 +1,11 @@
 <div align="center">
   <img src="docs/mark.svg" width="64" alt="">
   <h1>HOME OPS</h1>
+  <p>
+    <a href="https://github.com/afshinsb/home-ops/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/afshinsb/home-ops?style=flat-square&amp;color=346681"></a>
+    <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-48705b?style=flat-square"></a>
+    <a href="https://github.com/afshinsb/home-ops/actions/workflows/release.yml"><img alt="Build and tests" src="https://github.com/afshinsb/home-ops/actions/workflows/release.yml/badge.svg?branch=main"></a>
+  </p>
   <p><strong>A quiet home screen for a busy homelab.</strong></p>
   <p>Launch an app, spot a struggling host, or see when a backup last passed verification.</p>
   <p><sub>Designed and built by <a href="https://github.com/afshinsb">@afshinsb</a></sub></p>
@@ -13,11 +18,17 @@
 
 ## Try it
 
-From the repository folder, run one command.
+[Download the latest release](https://github.com/afshinsb/home-ops/releases/latest) and extract the ZIP, or clone this repository. Open a terminal in the extracted folder and choose one option.
 
-```sh
-python3 server.py --demo
-```
+| Platform | Start the demo |
+| --- | --- |
+| Linux or macOS with Python 3.11+ | `python3 server.py --demo` |
+| Windows with Python 3.11+ | `py -3 server.py --demo` |
+| Docker Compose on Linux AMD64 or ARM64 | `docker compose up --build` |
+| Docker Desktop on macOS or Windows | Use Linux containers and the same Compose command |
+
+The image builds locally. ARM64 includes 64-bit Raspberry Pi OS. Only the optional collector requires Linux. [Docker setup and private data](docs/guide.md#docker-compose) · [Changelog](CHANGELOG.md)
+
 
 Open **[127.0.0.1:8080](http://127.0.0.1:8080/)** in a modern browser. The **Demo** badge means every reading comes from the bundled example. You can explore without an account, API key, or running services.
 
@@ -51,13 +62,15 @@ Open **[127.0.0.1:8080](http://127.0.0.1:8080/)** in a modern browser. The **Dem
 
 ## Make it yours
 
-Stop the demo with **Ctrl C**. Copy the starter file once, then edit the example link in `local/catalog.json`.
+For a Python installation, stop the demo with **Ctrl C**. Copy the starter file once, then edit the example link in `local/catalog.json`.
 
 ```sh
 mkdir -p local
 cp -n examples/starter.json local/catalog.json
 python3 server.py
 ```
+
+On Windows, create the `local` folder, copy `examples/starter.json` into it as `catalog.json` and start `py -3 server.py`.
 
 You now have a working launcher. On **Linux**, open a second terminal in the same folder to add live readings.
 
@@ -80,7 +93,7 @@ Already have a backup script or a service monitor? Have one trusted producer wri
 
 ## Where your data goes
 
-The server listens on loopback. It has **no login screen**. Keep it on a trusted machine. The default setup uses local artwork and makes no requests to third-party providers. Opening a configured link takes you to that service.
+The native server and Compose host port default to loopback. It has **no login screen**. Keep it on a trusted machine. The default setup uses local artwork and makes no requests to third-party providers. Opening a configured link takes you to that service.
 
 Keep your own files in the ignored `local/` directory. Treat every field you supply as visible to the browser. Keep credentials and raw logs out of the dashboard. The [privacy notes](docs/guide.md#privacy) cover browser storage and sharing.
 
@@ -91,3 +104,7 @@ Keep your own files in the ignored `local/` directory. Treat every field you sup
 ```sh
 python3 -m unittest discover -s tests -v
 ```
+
+## License
+
+[MIT](LICENSE) · Copyright © 2026 [afshinsb](https://github.com/afshinsb)

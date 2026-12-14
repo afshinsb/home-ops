@@ -1,0 +1,9 @@
+**
+!server.py
+!src/
+!src/*.js
+!src/styles.css
+!examples/
+!examples/catalog.json
+!examples/telemetry.json
+!LICENSE

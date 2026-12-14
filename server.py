@@ -1,4 +1,4 @@
-"""Loopback-only dashboard. No static directory or arbitrary file routes."""
+"""Local dashboard. No static directory or arbitrary file routes."""
 import argparse
 from datetime import datetime, timezone
 from http.client import HTTPSConnection, HTTPException
@@ -11,6 +11,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
+VERSION = "1.0.0"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -218,10 +219,10 @@ def snapshot(path, demo=False):
 def serve(args):
     folder = ROOT / ('examples' if args.demo else 'local')
     config = catalog(folder/'catalog.json')
-    options = dict(demo=args.demo, weather=args.weather, photos=args.photos)
+    options = dict(version=VERSION, demo=args.demo, weather=args.weather, photos=args.photos)
     src = ROOT/'src'
-    scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps((src/'styles.css').read_text())+';']
-    scripts += [(src/name).read_text() for name in ('registry.js','telemetry.js','weather.js','dashboard.js')]
+    scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps((src/'styles.css').read_text(encoding='utf-8'))+';']
+    scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','weather.js','dashboard.js')]
     bundle = ("(() => {\n'use strict';\n"+'\n'.join(scripts)+'\n})();').encode()
     allowed = {f'{host}:{args.port}' for host in ('localhost','127.0.0.1')}
 
@@ -280,14 +281,17 @@ def serve(args):
                     return self.send_error(503)
             self.send_error(404)
 
-    with ThreadingHTTPServer(('127.0.0.1',args.port),Handler) as httpd:
-        print(f'HOME OPS • http://127.0.0.1:{args.port} • {"Demo" if args.demo else "Local"}',flush=True)
+    address = '0.0.0.0' if args.container else '127.0.0.1'
+    with ThreadingHTTPServer((address, args.port),Handler) as httpd:
+        print(f'HOME OPS - http://127.0.0.1:{args.port} - {"Demo" if args.demo else "Local"}',flush=True)
         httpd.serve_forever()
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port',type=int,default=8080)
+    parser.add_argument('--container', action='store_true',
+                        help='Listen on all interfaces inside a container. Publish on loopback only.')
     parser.add_argument('--demo',action='store_true',help='Read fictional examples only')
     parser.add_argument('--photos',action='store_true',help='Allow remote backgrounds from Picsum')
     parser.add_argument('--weather',action='store_true',help='Enable city search and forecasts from Open-Meteo')

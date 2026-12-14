@@ -1,0 +1,11 @@
+services:
+  dashboard:
+    command: []
+    user: "${LOCAL_UID:?Set LOCAL_UID}:${LOCAL_GID:?Set LOCAL_GID}"
+    volumes:
+      - type: bind
+        source: ./local
+        target: /app/local
+        read_only: true
+        bind:
+          create_host_path: false
