@@ -3,6 +3,7 @@
   <h1>HOME OPS</h1>
   <p><strong>A quiet home screen for a busy homelab.</strong></p>
   <p>Launch an app, spot a struggling host, or see when a backup last passed verification.</p>
+  <p><sub>Designed and built by <a href="https://github.com/afshinsb">@afshinsb</a></sub></p>
   <p><a href="#try-it">Try it</a> &nbsp; · &nbsp; <a href="#make-it-yours">Connect your machine</a> &nbsp; · &nbsp; <a href="docs/guide.md">Configuration guide</a></p>
 </div>
 

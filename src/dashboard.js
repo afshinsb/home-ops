@@ -1188,6 +1188,10 @@ function settingsDialog() {
       ${dimensionControl('strength')}${dimensionControl('blur')}
       <p class="photo-status" role="status"></p>
     </div></div></div>
+    <footer class="creator-credit">
+      <span>Created by <a href="https://github.com/afshinsb" target="_blank" rel="noopener noreferrer">@afshinsb</a></span>
+      <a href="https://github.com/afshinsb/home-ops" target="_blank" rel="noopener noreferrer" aria-label="HOME OPS on GitHub">GitHub ${icon('external', 13)}</a>
+    </footer>
   </div>`;
 }
 

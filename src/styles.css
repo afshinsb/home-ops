@@ -582,7 +582,7 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops .settings-viewport{overflow:clip;touch-action:pan-y pinch-zoom}
 #home-ops .settings-track{display:flex;align-items:stretch;transform:translateX(calc(-100% * var(--tab-index) + var(--drag,0px)));transition:transform .33s cubic-bezier(.2,.75,.2,1)}
 #home-ops .settings-track.dragging{transition:none;user-select:none}
-#home-ops .settings-track [role=tabpanel]{flex:0 0 100%;min-width:0;min-height:0;max-height:calc(80dvh - 164px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;position:relative;padding-inline:3px}
+#home-ops .settings-track [role=tabpanel]{flex:0 0 100%;min-width:0;min-height:0;max-height:calc(80dvh - 198px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;position:relative;padding-inline:3px}
 #home-ops .settings-track .accent-picker{position:relative;z-index:2}
 #home-ops .settings-track .swatches{position:absolute;right:0;top:100%;width:min(100%,259px);padding:10px;background:var(--card);border:1px solid var(--edge);border-radius:10px;box-shadow:0 8px 25px #0003}
 #home-ops .settings-track .swatches button{outline-offset:0}
@@ -693,7 +693,7 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops #ho-dialog .settings-tabs button{padding:11px 7px;border:0;font-size:12px;font-weight:500}
 #home-ops #ho-dialog .settings-tabs button[aria-selected=true]{color:var(--text)}
 #home-ops #ho-dialog .settings-body{padding:6px 18px 16px}
-#home-ops #ho-dialog .settings-track [role=tabpanel]{max-height:calc(80dvh - 125px);scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+#home-ops #ho-dialog .settings-track [role=tabpanel]{max-height:calc(80dvh - 159px);scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
 #home-ops #ho-dialog .settings-body :is(strong,legend){font-size:12.5px;font-weight:490;letter-spacing:-.012em}
 #home-ops #ho-dialog .ho-setting,#home-ops #ho-dialog .accent-picker{border:0}
 #home-ops #ho-dialog .ho-setting:has(select){border-bottom:1px solid var(--edge-soft)}
@@ -807,7 +807,7 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
  #home-ops #ho-dialog .settings-body{padding:6px 10px 12px}
  #home-ops #ho-dialog .ho-dialog-head:has(.settings-tabs){flex-wrap:wrap;padding-bottom:0;row-gap:0}
  #home-ops #ho-dialog .settings-tabs{order:3;flex:1 0 100%;margin:0}
- #home-ops #ho-dialog .settings-track [role=tabpanel]{max-height:calc(80dvh - 164px)}
+ #home-ops #ho-dialog .settings-track [role=tabpanel]{max-height:calc(80dvh - 198px)}
  #home-ops #ho-dialog .settings-body .ho-setting:has(.ho-segment),#home-ops #ho-dialog .shape-setting{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
  #home-ops #ho-dialog .settings-body .ho-segment{width:100%}
  #home-ops #ho-dialog .ho-segment button{flex:1;padding:0 3px;gap:4px}
@@ -1226,3 +1226,16 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops .ho-main .ho-host:focus-within{background-color:transparent}
 #home-ops .ho-main .ho-connection-note{color:var(--text)}
 #home-ops .ho-main .ho-connection-note svg{color:var(--warn)}
+
+#home-ops .creator-credit{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  margin-top:6px;padding-top:5px;border-top:1px solid var(--edge-soft);
+  font-size:11px;line-height:1.4;color:var(--muted)
+}
+#home-ops .creator-credit a{
+  display:inline-flex;align-items:center;gap:2px;min-height:24px;
+  font-weight:550;color:var(--text);text-decoration:none
+}
+#home-ops .creator-credit a:is(:hover,:focus-visible){
+  color:var(--aqua);text-decoration:underline;text-underline-offset:3px
+}
