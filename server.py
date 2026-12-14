@@ -12,7 +12,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

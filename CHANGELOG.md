@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.2.0
+
+**Keep your dashboard in sync across browsers.** Shared profiles are optional. Browser-only storage remains the default.
+
+- Share app order, categories, shortcuts, appearance, weather locations and wallpaper. Start with the browser that has your preferred layout.
+- Keep the same wallpaper across refreshes. In shared mode, Daily rotates once per UTC day and Fixed keeps the current image until you choose Shuffle.
+- Adjust window transparency for panels, settings and popovers without changing macOS preferences. Reset follows the system setting again.
+- Unlocked icons wiggle even with reduced motion enabled. Extra spacing keeps labels clear.
+
+### Enable a shared profile
+
+Run `python3 server.py --profile-dir local/profiles` with your local catalog. Add `--demo` to try it with sample data. **Everyone who can access the same instance can view and edit its shared profile.** Keep the instance private. See the [setup guide](https://github.com/afshinsb/home-ops/blob/v1.2.0/docs/guide.md#shared-profile).
+
+Download **home-ops-1.2.0.zip** and its SHA-256 checksum below. When upgrading, preserve your `local/` folder and rebuild the image if using Docker.
+
 ## v1.1.0
 
 **Arrange your launcher on desktop or mobile.** Select the lock next to All apps to start editing.
