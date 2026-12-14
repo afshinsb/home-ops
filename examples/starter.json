@@ -1,0 +1,13 @@
+{
+  "hosts": [
+    {"id": "local", "name": "Local", "role": "Linux", "description": "Linux host", "icon": "cpu"}
+  ],
+  "groups": [
+    {
+      "category": "tools",
+      "services": [
+        {"id": "example", "name": "Example", "href": "https://example.org/", "icon": "grid", "description": "Replace with your first app"}
+      ]
+    }
+  ]
+}

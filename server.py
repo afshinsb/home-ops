@@ -1,0 +1,299 @@
+"""Loopback-only dashboard. No static directory or arbitrary file routes."""
+import argparse
+from datetime import datetime, timezone
+from http.client import HTTPSConnection, HTTPException
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import re
+import secrets
+from threading import BoundedSemaphore, Lock
+from time import monotonic
+from urllib.parse import urlsplit, parse_qs, urlencode
+
+ROOT = Path(__file__).resolve().parent
+PAGE = b"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="home-ops-mode" content="standalone"><meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1019"><title>HOME OPS</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml"><script src="/custom.js" defer></script></head>
+<body style="margin:0;background:#0b1019;color:#e5ebf4;font-family:system-ui">
+<noscript>Enable JavaScript to use HOME OPS.</noscript></body></html>"""
+MARK = b"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">
+<rect width="36" height="36" rx="8" fill="#141414"/>
+<g fill="none" stroke="#edbd82" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 16 18 4l14 12v14H4z"/><path d="M11 18h14M11 24h14" stroke-dasharray="1 5 9"/>
+</g></svg>"""
+
+
+def read_json(connection, path, headers=None):
+    try:
+        connection.request("GET", path, headers=headers or {})
+        response = connection.getresponse()
+        if response.status == 200:
+            return json.load(response)
+    finally:
+        connection.close()
+
+
+# The dashboard accepts no remote URL from the browser. Only these two hosts
+# receive requests, with no dashboard cookies, referer or client headers.
+photo_slots = BoundedSemaphore(4)
+
+
+def random_photo(previous):
+    if not photo_slots.acquire(timeout=1):
+        raise OSError('Busy')
+    try:
+        for _ in range(3):
+            origin = HTTPSConnection("picsum.photos", timeout=5)
+            try:
+                origin.request("GET", "/2560/1440?random=" + secrets.token_hex(12))
+                response = origin.getresponse()
+                target = urlsplit(response.getheader("Location", ""))
+                match = re.fullmatch(r"/id/(\d{1,6})/2560/1440[.]jpg", target.path)
+                if (response.status not in (301, 302, 307, 308) or target.scheme != "https"
+                        or target.netloc != "fastly.picsum.photos" or not match):
+                    raise ValueError('Unexpected provider response')
+                photo_id = match[1]
+                if photo_id == previous:
+                    continue
+            finally:
+                origin.close()
+            cdn = HTTPSConnection("fastly.picsum.photos", timeout=8)
+            try:
+                cdn.request("GET", target.path + '?' + target.query)
+                response = cdn.getresponse()
+                if response.status != 200 or response.getheader('Content-Type') != 'image/jpeg':
+                    raise ValueError('Image unavailable')
+                limit = 8 * 1024 * 1024
+                body = response.read(limit + 1)
+                if len(body) > limit or not body.startswith(b'\xff\xd8') or not body.endswith(b'\xff\xd9'):
+                    raise ValueError('Invalid JPEG')
+                return photo_id, body
+            finally:
+                cdn.close()
+        raise ValueError('No new photo')
+    finally:
+        photo_slots.release()
+
+
+# Restrict requests to the two public weather endpoints. Cache only in memory.
+weather_cache = {}
+weather_lock = Lock()
+weather_slots = BoundedSemaphore(6)
+
+
+def weather(query):
+    params = parse_qs(query, max_num_fields=3)
+    if "q" in params:
+        term = params["q"][0].strip()
+        if not 2 <= len(term) <= 80:
+            raise ValueError()
+        host = 'geocoding-api.open-meteo.com'
+        path = '/v1/search?' + urlencode(dict(name=term, count=6, language="en"))
+        ttl = 3600
+    else:
+        lat, lon = float(params['lat'][0]), float(params['lon'][0])
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError()
+        host = 'api.open-meteo.com'
+        path = '/v1/forecast?' + urlencode(dict(
+            latitude=round(lat, 3), longitude=round(lon, 3), timezone='auto', forecast_days=5,
+            current='temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m',
+            hourly='temperature_2m,weather_code,is_day,precipitation_probability',
+            daily='weather_code,temperature_2m_min,temperature_2m_max,sunrise,sunset,precipitation_probability_max'))
+        ttl = 600
+    with weather_lock:
+        cached = weather_cache.get(path)
+        if cached and cached[0] > monotonic():
+            return cached[1]
+    if not weather_slots.acquire(blocking=False):
+        return None
+    try:
+        data = read_json(HTTPSConnection(host, timeout=6), path)
+        if not isinstance(data, dict) or data.get("error"):
+            return None
+        if "q" in params:
+            data = {'places': [dict(name=r['name'], region=r.get('admin1', ''),
+                     country=r.get('country_code', ''), lat=r['latitude'], lon=r['longitude'])
+                     for r in data.get('results', [])]}
+        with weather_lock:
+            if len(weather_cache) >= 96:
+                weather_cache.pop(next(iter(weather_cache)))
+            weather_cache[path] = (monotonic()+ttl, data)
+        return data
+    finally:
+        weather_slots.release()
+
+
+def studio(previous):
+    """Small, offline backgrounds drawn from curves and a local palette."""
+    palettes = [
+        ('11172c', '536d95', 'ffc886', '373d63', '222e48', '101a31'),
+        ('183b44', '639493', 'ffdb99', '407572', '205454', '102b38'),
+        ('342453', '9578ac', 'ffae91', '694c81', '392d60', '191936'),
+    ]
+    idx = (int(previous)+1) % len(palettes) if re.fullmatch('[0-9]{1,6}', previous or '') else 0
+    sky, mid, light, far, near, floor = palettes[idx]
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <defs>
+      <radialGradient id="sky" cx=".75" cy=".48" r=".76">
+        <stop stop-color="#{light}"/><stop offset=".44" stop-color="#{mid}"/><stop offset="1" stop-color="#{sky}"/>
+      </radialGradient>
+      <linearGradient id="dune" x2="0" y2="1"><stop stop-color="#{far}"/><stop offset="1" stop-color="#{floor}"/></linearGradient>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#sky)"/>
+    <circle cx="1430" cy="410" r="78" fill="#fff0cd" opacity=".91"/>
+    <path fill="#{far}" opacity=".68" d="M0 550Q400 240 860 490T1920 380V1080H0Z"/>
+    <path fill="url(#dune)" d="M0 430C620 350 870 990 1920 455V1080H0Z"/>
+    <path fill="#{near}" d="M0 810C490 970 1150 430 1920 640V1080H0Z"/>
+    <path fill="#{floor}" d="M0 620Q754 1150 1920 723V1080H0Z"/>
+    </svg>"""
+    return str(idx), svg.encode()
+
+
+def read_file(path):
+    with path.open('rb') as file:
+        raw = file.read(1_048_577)
+    if len(raw) > 1_048_576:
+        raise ValueError('Input exceeds 1 MiB')
+    data = json.loads(raw)
+    json.dumps(data, allow_nan=False)
+    return data
+
+
+def catalog(path):
+    data = read_file(path)
+    result = {'hosts': [], 'groups': []}
+    for host in data.get('hosts', []):
+        if not re.fullmatch('[a-zA-Z0-9_-]{1,48}', host['id']):
+            raise ValueError('Use simple host IDs')
+        result['hosts'].append({k: str(host.get(k, '')) for k in
+                                ('id','name','description','icon','role')})
+    for group in data['groups']:
+        if group['category'] not in ('media','storage','admin','tools'):
+            raise ValueError('Unknown category')
+        apps = []
+        for item in group['services']:
+            if not re.fullmatch('[a-zA-Z0-9_-]{1,48}', item['id']):
+                raise ValueError('Use simple app IDs')
+            link = item.get('href')
+            if link:
+                url = urlsplit(link)
+                if url.scheme not in ('https','http') or not url.hostname or url.username is not None:
+                    raise ValueError('Expected a credential-free HTTP(S) link')
+            apps.append(dict(id=item['id'], name=item['name'], icon=item.get('icon','grid'),
+                             href=link, description=item.get('description','')))
+        result['groups'].append(dict(category=group['category'], services=apps))
+    for rows in (result['hosts'], [s for g in result['groups'] for s in g['services']]):
+        if len({r['id'] for r in rows}) != len(rows):
+            raise ValueError('IDs must be unique')
+    return result
+
+
+def snapshot(path, demo=False):
+    try:
+        data = read_file(path)
+        if not demo:
+            sample = datetime.fromisoformat(data['collectedAt'].replace('Z','+00:00'))
+            age = (datetime.now(timezone.utc)-sample).total_seconds()
+            if not 0 <= age <= 120:
+                return {}
+        for key in ('hosts', 'apps', 'network', 'backup', 'sources'):
+            if not isinstance(data.get(key, {}), dict):
+                return {}
+        for key in ('hosts', 'apps'):
+            if any(not isinstance(row, dict) for row in data.get(key, {}).values()):
+                return {}
+        for key in ('storage','disks','processes','topRam','reports','events'):
+            if not isinstance(data.get(key, []), list) or any(not isinstance(r, dict) for r in data.get(key, [])):
+                return {}
+        return {key: data[key] for key in ('hosts','apps','network','backup','sources',
+                'storage','disks','processes','topRam','reports','events','collectedAt','processHost') if key in data}
+    except (KeyError, AttributeError, TypeError, ValueError, OSError, OverflowError):
+        return {}
+
+
+def serve(args):
+    folder = ROOT / ('examples' if args.demo else 'local')
+    config = catalog(folder/'catalog.json')
+    options = dict(demo=args.demo, weather=args.weather, photos=args.photos)
+    src = ROOT/'src'
+    scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps((src/'styles.css').read_text())+';']
+    scripts += [(src/name).read_text() for name in ('registry.js','telemetry.js','weather.js','dashboard.js')]
+    bundle = ("(() => {\n'use strict';\n"+'\n'.join(scripts)+'\n})();').encode()
+    allowed = {f'{host}:{args.port}' for host in ('localhost','127.0.0.1')}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass  # Never log city queries or request paths.
+
+        def reply(self, body, mime, photo=None, status=200):
+            self.send_response(status)
+            self.send_header('Content-Type', mime)
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            if photo is not None:
+                self.send_header('X-Photo-Id', photo)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def send_json(self, data):
+            self.reply(json.dumps(data, allow_nan=False).encode(), 'application/json')
+
+        def do_GET(self):
+            if self.headers.get('Host') not in allowed:
+                return self.send_error(403)
+            path, _, query = self.path.partition('?')
+            if path == '/':
+                return self.reply(PAGE, 'text/html; charset=utf-8')
+            if path == '/custom.js':
+                return self.reply(bundle, 'text/javascript; charset=utf-8')
+            if path == '/mark.svg':
+                color = parse_qs(query).get('accent',[''])[0]
+                mark = MARK.replace(b'edbd82',color.encode()) if re.fullmatch('[a-fA-F0-9]{6}',color) else MARK
+                return self.reply(mark, 'image/svg+xml')
+            if path == '/api/catalog':
+                return self.send_json(config)
+            if path == '/api/telemetry':
+                return self.send_json(snapshot(folder/'telemetry.json',args.demo))
+            kind = self.headers.get('X-Home-Ops')
+            if path == '/api/weather' and kind == 'weather' and args.weather:
+                try:
+                    data = weather(query)
+                except (OSError, HTTPException, KeyError, TypeError, ValueError):
+                    data = None
+                return self.send_json(data or {'unavailable':True})
+            if path == '/api/background' and kind == 'photo':
+                previous = self.headers.get('X-Previous-Photo')
+                if not args.photos:
+                    key, body = studio(previous)
+                    return self.reply(body, 'image/svg+xml',key)
+                try:
+                    key, body = random_photo(previous)
+                    return self.reply(body, 'image/jpeg',key)
+                except (HTTPException, OSError, ValueError):
+                    return self.send_error(503)
+            self.send_error(404)
+
+    with ThreadingHTTPServer(('127.0.0.1',args.port),Handler) as httpd:
+        print(f'HOME OPS • http://127.0.0.1:{args.port} • {"Demo" if args.demo else "Local"}',flush=True)
+        httpd.serve_forever()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--port',type=int,default=8080)
+    parser.add_argument('--demo',action='store_true',help='Read fictional examples only')
+    parser.add_argument('--photos',action='store_true',help='Allow remote backgrounds from Picsum')
+    parser.add_argument('--weather',action='store_true',help='Enable city search and forecasts from Open-Meteo')
+    try:
+        serve(parser.parse_args())
+    except FileNotFoundError:
+        parser.error('Create local/catalog.json first or run with --demo')
+    except KeyboardInterrupt:
+        pass

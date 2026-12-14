@@ -1,0 +1,356 @@
+{
+  "hosts": {
+    "cedar": {
+      "status": "healthy",
+      "cpu": 21,
+      "ram": 46,
+      "disk": 32,
+      "uptime": 85000,
+      "availability": "Example check",
+      "rx": 1540000,
+      "tx": 44000
+    },
+    "birch": {
+      "status": "healthy",
+      "cpu": 8,
+      "ram": 65,
+      "disk": 57,
+      "uptime": 85000,
+      "availability": "Example check",
+      "rx": 920000,
+      "tx": 82000
+    },
+    "elm": {
+      "status": "healthy",
+      "cpu": 15,
+      "ram": 32,
+      "disk": 18,
+      "uptime": 85000,
+      "availability": "Example check",
+      "rx": 2460000,
+      "tx": 126000
+    }
+  },
+  "apps": {
+    "cinema": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "radio": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "photos": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "library": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "podcasts": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "requests": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "files": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "archive": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "documents": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "snapshots": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "router": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "dns": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "console": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "metrics": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "logs": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "status": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "workshop": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "notes": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "calendar": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "home": {
+      "status": "running",
+      "source": "Demo"
+    },
+    "automations": {
+      "status": "running",
+      "source": "Demo"
+    }
+  },
+  "storage": [
+    {
+      "name": "Library",
+      "used": 979252543488,
+      "free": 738734374912,
+      "type": "Volume",
+      "percent": 57
+    },
+    {
+      "name": "Archive",
+      "used": 618475290624,
+      "free": 1099511627776,
+      "type": "Volume",
+      "percent": 36
+    },
+    {
+      "name": "Snapshots",
+      "used": 395136991232,
+      "free": 1322849927168,
+      "type": "Volume",
+      "percent": 23
+    }
+  ],
+  "backup": {
+    "status": "healthy",
+    "retention": 5,
+    "source": "Example backup job",
+    "lastRun": "2025-04-12T09:40:00Z",
+    "lastSuccess": "2025-04-12T09:40:00Z"
+  },
+  "network": {
+    "wan": {
+      "label": "Online",
+      "latency": 12,
+      "status": "healthy"
+    },
+    "dns": {
+      "label": "Responding",
+      "status": "healthy"
+    },
+    "vpn": {
+      "label": "Connected",
+      "status": "healthy"
+    },
+    "rx": 2460000,
+    "tx": 126000,
+    "history": [
+      {
+        "rx": 600000,
+        "tx": 100000
+      },
+      {
+        "rx": 750000,
+        "tx": 150000
+      },
+      {
+        "rx": 1200000,
+        "tx": 150000
+      },
+      {
+        "rx": 450000,
+        "tx": 50000
+      },
+      {
+        "rx": 600000,
+        "tx": 100000
+      },
+      {
+        "rx": 1050000,
+        "tx": 100000
+      },
+      {
+        "rx": 1350000,
+        "tx": 50000
+      },
+      {
+        "rx": 1650000,
+        "tx": 150000
+      },
+      {
+        "rx": 1050000,
+        "tx": 100000
+      },
+      {
+        "rx": 600000,
+        "tx": 100000
+      },
+      {
+        "rx": 1050000,
+        "tx": 100000
+      },
+      {
+        "rx": 1500000,
+        "tx": 100000
+      },
+      {
+        "rx": 2100000,
+        "tx": 150000
+      },
+      {
+        "rx": 1800000,
+        "tx": 50000
+      },
+      {
+        "rx": 2400000,
+        "tx": 100000
+      }
+    ]
+  },
+  "disks": [
+    {
+      "name": "Data disk",
+      "status": "healthy",
+      "source": "Example SMART check"
+    }
+  ],
+  "events": [
+    {
+      "type": "backup",
+      "title": "Snapshot verified",
+      "detail": "Example event",
+      "level": "good",
+      "at": "2025-04-12T09:40:00Z"
+    }
+  ],
+  "sources": {
+    "activity": true
+  },
+  "reports": [
+    {
+      "name": "Backups",
+      "label": "Verified",
+      "icon": "archive",
+      "tone": "good",
+      "details": {
+        "Source": "Fictional demo",
+        "Scope": "Example workspace"
+      }
+    },
+    {
+      "name": "Data integrity",
+      "label": "No errors",
+      "icon": "shield",
+      "tone": "good",
+      "details": {
+        "Source": "Fictional demo",
+        "Scope": "Example workspace"
+      }
+    },
+    {
+      "name": "Certificates",
+      "label": "63 days",
+      "icon": "lock",
+      "tone": "good",
+      "details": {
+        "Source": "Fictional demo",
+        "Scope": "Example workspace"
+      }
+    },
+    {
+      "name": "Sync",
+      "label": "Up to date",
+      "icon": "refresh",
+      "tone": "good",
+      "details": {
+        "Source": "Fictional demo",
+        "Scope": "Example workspace"
+      }
+    },
+    {
+      "name": "Maintenance",
+      "label": "Scheduled",
+      "icon": "clock",
+      "tone": "good",
+      "details": {
+        "Source": "Fictional demo",
+        "Scope": "Example workspace"
+      }
+    }
+  ],
+  "topRam": [
+    {
+      "name": "indexer",
+      "cpu": 7,
+      "rss": 987758592
+    },
+    {
+      "name": "media-worker",
+      "cpu": 3,
+      "rss": 738197504
+    },
+    {
+      "name": "cache",
+      "cpu": 1,
+      "rss": 375390208
+    },
+    {
+      "name": "database",
+      "cpu": 4,
+      "rss": 224395264
+    },
+    {
+      "name": "scheduler",
+      "cpu": 2,
+      "rss": 90177536
+    }
+  ],
+  "processHost": "Cedar",
+  "processes": [
+    {
+      "name": "indexer",
+      "cpu": 7,
+      "ram": 5.7
+    },
+    {
+      "name": "media-worker",
+      "cpu": 3,
+      "ram": 4.3
+    },
+    {
+      "name": "cache",
+      "cpu": 1,
+      "ram": 2.2
+    },
+    {
+      "name": "database",
+      "cpu": 4,
+      "ram": 1.3
+    },
+    {
+      "name": "scheduler",
+      "cpu": 2,
+      "ram": 0.5
+    }
+  ],
+  "collectedAt": "2025-04-12T09:40:00Z"
+}

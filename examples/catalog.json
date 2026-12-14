@@ -1,0 +1,173 @@
+{
+  "hosts": [
+    {
+      "id": "cedar",
+      "name": "Cedar",
+      "description": "Compute",
+      "role": "Compute",
+      "icon": "cpu"
+    },
+    {
+      "id": "birch",
+      "name": "Birch",
+      "description": "Storage",
+      "role": "Storage",
+      "icon": "drive"
+    },
+    {
+      "id": "elm",
+      "name": "Elm",
+      "description": "Gateway",
+      "role": "Gateway",
+      "icon": "shield"
+    }
+  ],
+  "groups": [
+    {
+      "category": "media",
+      "services": [
+        {
+          "name": "Cinema",
+          "id": "cinema",
+          "icon": "film",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Radio",
+          "id": "radio",
+          "icon": "pulse",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Photos",
+          "id": "photos",
+          "icon": "grid",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Library",
+          "id": "library",
+          "icon": "journal",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Podcasts",
+          "id": "podcasts",
+          "icon": "activity",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Requests",
+          "id": "requests",
+          "icon": "down",
+          "description": "Example shortcut"
+        }
+      ]
+    },
+    {
+      "category": "storage",
+      "services": [
+        {
+          "name": "Files",
+          "id": "files",
+          "icon": "folder",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Archive",
+          "id": "archive",
+          "icon": "archive",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Documents",
+          "id": "documents",
+          "icon": "paper",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Snapshots",
+          "id": "snapshots",
+          "icon": "drive",
+          "description": "Example shortcut"
+        }
+      ]
+    },
+    {
+      "category": "admin",
+      "services": [
+        {
+          "name": "Router",
+          "id": "router",
+          "icon": "network",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "DNS",
+          "id": "dns",
+          "icon": "globe",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Console",
+          "id": "console",
+          "icon": "terminal",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Metrics",
+          "id": "metrics",
+          "icon": "activity",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Logs",
+          "id": "logs",
+          "icon": "list",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Status",
+          "id": "status",
+          "icon": "check",
+          "description": "Example shortcut"
+        }
+      ]
+    },
+    {
+      "category": "tools",
+      "services": [
+        {
+          "name": "Workshop",
+          "id": "workshop",
+          "icon": "boxes",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Notes",
+          "id": "notes",
+          "icon": "journal",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Calendar",
+          "id": "calendar",
+          "icon": "grid",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Home",
+          "id": "home",
+          "icon": "light",
+          "description": "Example shortcut"
+        },
+        {
+          "name": "Automations",
+          "id": "automations",
+          "icon": "zap",
+          "description": "Example shortcut"
+        }
+      ]
+    }
+  ]
+}
