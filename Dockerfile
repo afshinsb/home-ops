@@ -6,6 +6,7 @@ COPY src/*.js src/styles.css ./src/
 COPY examples/catalog.json examples/telemetry.json ./examples/
 USER 10001:10001
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/catalog', timeout=3).close()"]
+STOPSIGNAL SIGINT
+HEALTHCHECK --interval=10s --timeout=5s --start-period=5s CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/catalog', timeout=3).close()"]
 ENTRYPOINT ["python", "server.py", "--container"]
 CMD ["--demo"]
