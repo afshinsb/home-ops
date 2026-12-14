@@ -30,7 +30,7 @@ Start with the [starter file](../examples/starter.json) in `local/catalog.json`.
 
 The lock prevents accidental moves. Anyone using this browser profile can unlock the layout. Start from Overview or Applications. While unlocked, tap a category name to rename it or choose a new symbol. Use Position to reorder an item without dragging. Removing a category transfers its apps to the first remaining category. At least one category stays available.
 
-Choose **Done** before switching pages. Cancel, Escape outside a dialog, changing sections or reloading discards unsaved edits. The browser stores the saved layout for this origin in local storage. Clearing site data removes custom shortcuts. Keep credentials and signed URLs out of the editor.
+Choose **Done** before switching pages. Cancel, Escape outside a dialog, changing sections or reloading discards unsaved edits. In browser-only mode, clearing site data removes custom shortcuts. Keep credentials and signed URLs out of the editor.
 
 Catalog apps keep their original IDs, including after renaming or moving. Their health indicators still describe the original service check even if you change the shortcut URL. Browser-created links have no automatic health probe. Use the catalog and telemetry feed for shared apps with service checks. Removing a shortcut affects only this layout.
 
@@ -92,6 +92,16 @@ python3 server.py --weather --photos
 
 - **Weather** enables city search and forecasts for up to five locations. Open-Meteo receives search terms and coordinates through the server.
 - **Photos** fetches random wallpapers through Lorem Picsum and its image CDN. Remote providers see the server's outbound IP. Switch back to local artwork by restarting without this flag.
+
+## Shared profile
+
+For an installation used by one person across browsers, run `python3 server.py --profile-dir local/profiles` with your local catalog. Add `--demo` to test with sample data. Start in the browser that already has your preferred layout. The first saved copy of each section initializes the profile. A browser with no saved choices leaves that section alone.
+
+The profile shares theme, spacing, icon choices, launcher groups and order, shortcuts, saved weather locations and wallpaper. Other visible tabs check every ten seconds and on return. Finish editing or close the settings dialog to receive updates. If another browser saved the same section first, reload before editing again. The lock prevents accidental edits. **Everyone who can access this instance can read and edit the shared profile.** Keep it private. The server still listens on loopback by default. A second device can use an SSH local forward to the same loopback port.
+
+The server stores `profile.json` and `wallpaper.bin` in separate subdirectories for demo and local workspaces and for studio and online backgrounds. Keep the directory outside version control. Docker users should bind a separate writable profile directory owned by the container user and pass its container path to `--profile-dir`. Keep the catalog mount read-only.
+
+Daily rotates once per UTC day in shared mode. Fixed keeps the current image until Shuffle. Adjusting Window transparency overrides reduced transparency for panels and popovers. Reset follows the system preference again. Unlocked icons wiggle even with reduced motion, and locking stops the animation.
 
 ## Privacy
 

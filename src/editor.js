@@ -1,6 +1,5 @@
-// The catalog owns service IDs and telemetry. Browser layouts store only overrides.
+// The catalog owns service IDs and telemetry. Saved layouts store only overrides.
 const appEditor = (() => {
-  const key = 'home-ops.launcher.v1.' + (options.demo ? 'demo' : 'local');
   const esc = escapeHTML;
   const uid = () => 'custom-' + Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('-');
   const defaults = () => ({
@@ -8,12 +7,12 @@ const appEditor = (() => {
     edits: {}, hidden: []
   });
   let source = [], savedLayout = defaults(), draft, drag, activeGroups = categories;
-  try {
-    const value = JSON.parse(localStorage.getItem(key));
+  function restore(value) {
     if (Array.isArray(value?.groups) && value.groups.length && value.edits && Array.isArray(value.hidden) &&
         value.groups.every(g=>typeof g.name==='string' && Object.hasOwn(icons,g.icon)) &&
         value.groups.every(g=>/^[\w-]+$/.test(g.id) && Array.isArray(g.items))) savedLayout=value;
-  } catch {}
+  }
+  restore(readSection('launcher'));
   function apply() {
     const layout = draft || savedLayout;
     const available = new Map(source.map(a=>[a.id,a]));
@@ -43,11 +42,26 @@ const appEditor = (() => {
     apply();
     paint();
   }
-  function lock(save) {
+  let saving=false;
+  async function lock(save) {
+    if (saving) return;
     stopDrag();
     if (save) {
-      try { localStorage.setItem(key, JSON.stringify(draft)); savedLayout=draft; }
-      catch { document.querySelector('#layout-error').textContent='Storage unavailable. Allow site data and try again.'; return; }
+      const controls=document.querySelectorAll('[data-layout-edit]');
+      saving=true;
+      try {
+        controls.forEach(el=>el.disabled=true);
+        if (options.shared) await writeSection('launcher', draft);
+        remember('launcher',draft);
+        savedLayout=draft;
+      } catch (error) {
+        const message=document.querySelector('#layout-error');
+        if (message) message.textContent=error.message || 'Save failed. Try again.';
+        return;
+      } finally {
+        saving=false;
+        controls.forEach(el=>el.disabled=false);
+      }
     }
     draft=null;
     state.filter='all';
@@ -266,6 +280,7 @@ const appEditor = (() => {
   }
   return {
     install, toolbar, rows, editor,
+    restore(value) { restore(value); apply(); },
     catalog(apps) { source=apps; apply(); },
     leave() { if (draft) lock(false); },
     get groups() {return activeGroups;},

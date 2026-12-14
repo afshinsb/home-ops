@@ -68,7 +68,7 @@ Select the **lock** beside **All apps**. Icons begin to wiggle and their links s
 - **Tap an icon** to change its name, link, description, symbol, category or position. Use **+ App** and **+ Category** to add your own.
 - **Done** saves and locks. **Cancel** discards the edits. To restore the original catalog, unlock, select the reset arrow twice, then choose **Done**.
 
-Changes stay in this browser. The demo and local workspace have separate layouts. [Learn how the editor handles links and health checks](docs/guide.md#launcher-editor).
+By default each browser keeps its layout. For [one shared profile](docs/guide.md#shared-profile), add `--profile-dir local/profiles` to the server command. The demo and local workspace have separate layouts. [Learn how the editor handles links and health checks](docs/guide.md#launcher-editor).
 
 ## Make it yours
 

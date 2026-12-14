@@ -2,6 +2,7 @@
 !server.py
 !src/
 !src/*.js
+!src/profile_store.py
 !src/styles.css
 !examples/
 !examples/catalog.json

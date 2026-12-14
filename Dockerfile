@@ -3,6 +3,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY server.py LICENSE ./
 COPY src/*.js src/styles.css ./src/
+COPY src/profile_store.py ./src/
 COPY examples/catalog.json examples/telemetry.json ./examples/
 USER 10001:10001
 EXPOSE 8080

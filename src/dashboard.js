@@ -28,7 +28,7 @@ function appArtwork(app, shape = state.shape) {
   return `<span class="adaptive" data-mask="${shape}" data-brand="symbol" style="--hue:${hue}" aria-hidden="true">${icon(mark,22)}</span>`;
 }
 
-const saved = preferences();
+const saved = profile.preferences?.value ?? preferences();
 const accents = {
   Lemon:'#f4ea80', Gold:'#ffc541', Honey:'#edbd82', Tangerine:'#ff944d', Coral:'#ff9989', Poppy:'#ff6868', Raspberry:'#fb6496',
   Rose:'#f3a1c8', Orchid:'#ef89ed', Lilac:'#e2c5ff', Iris:'#bba6ff', Violet:'#a17bff', Periwinkle:'#869eff', Sky:'#89caff',
@@ -49,14 +49,11 @@ const palettes = {
     Petrol:'#145362', Pine:'#09584e', Moss:'#255637', Olive:'#465913', Sepia:'#56402f', Graphite:'#464647', Ink:'#24221d',
   },
 };
-const theme = typeof saved.theme === 'string' && Object.hasOwn(palettes, saved.theme) ? saved.theme : 'dark';
 // Each column in the three palettes represents the same color family.
 // Migrate the active theme's old shade name without changing its position.
 const families = ['Lemon','Gold','Honey','Tangerine','Coral','Poppy','Raspberry',
   'Rose','Orchid','Lilac','Iris','Violet','Indigo','Blue',
   'Cyan','Teal','Mint','Lime','Sand','Slate','Neutral'];
-const legacyIndex = Object.keys(palettes[theme]).indexOf(saved.accentByTheme?.[theme] ?? saved.accent);
-const selectedAccent = families.includes(saved.accentFamily) ? saved.accentFamily : families[legacyIndex] ?? 'Honey';
 // The saved family identifies a swatch position. Display the active palette's shade name.
 function accentName() {
   return Object.keys(palettes[state.theme])[families.indexOf(state.accent)];
@@ -68,8 +65,6 @@ const layouts = [['shelves', 'Shelves'], ['dock', 'Dock'], ['grid', 'Grid'], ['l
 const visibility = [['hosts', 'Host meters'], ['summary', 'Network & storage summary'], ['reports', 'Operations'], ['memory', 'Top RAM processes']];
 
 // Preserve the previous spacing on both axes until adjusted.
-const oldSpacing = Number.isInteger(saved.spacing) && saved.spacing >= 0 && saved.spacing <= 200 ? saved.spacing : 100;
-const defaultGap = saved.density === 'compact' ? Math.round(oldSpacing * 0.6 / 5) * 5 : oldSpacing;
 const photoModes = [['daily','Daily'], ['fixed','Fixed'], ['off','Off']];
 const dimensions = {
   windowTransparency: ['Window transparency', 0, 100, 5, 50, '%'],
@@ -80,26 +75,41 @@ const dimensions = {
   spacingY: ['Vertical', 0, 200, 5, 100, '%'],
   contentWidth: ['Content width', 1100, 1900, 10, 1680, 'px'],
 };
+function appearance(saved) {
+  const theme = typeof saved.theme === 'string' && Object.hasOwn(palettes, saved.theme) ? saved.theme : 'dark';
+  const legacyIndex = Object.keys(palettes[theme]).indexOf(saved.accentByTheme?.[theme] ?? saved.accent);
+  const selectedAccent = families.includes(saved.accentFamily) ? saved.accentFamily : families[legacyIndex] ?? 'Honey';
+  const oldSpacing = Number.isInteger(saved.spacing) && saved.spacing >= 0 && saved.spacing <= 200 ? saved.spacing : 100;
+  const defaultGap = saved.density === 'compact' ? Math.round(oldSpacing * 0.6 / 5) * 5 : oldSpacing;
+  return {
+    // Older profiles stored the default even when the slider was never touched.
+    manualTransparency: saved.manualTransparency === true ||
+      (saved.manualTransparency == null && Number.isInteger(saved.windowTransparency) &&
+       saved.windowTransparency >= 0 && saved.windowTransparency <= 100 &&
+       saved.windowTransparency !== dimensions.windowTransparency[4]),
+    shape: iconShapes.some(([id]) => id === saved.shape) ? saved.shape : 'original',
+    ...Object.fromEntries(Object.entries(dimensions).map(([key, [, min, max, , fallback, unit]]) => {
+      const value = saved[key];
+      const valid = Number.isInteger(value) && value >= min && value <= max;
+      return [key, valid ? value : (key.startsWith('spacing') ? defaultGap : fallback)];
+    })),
+    iconSize: Number.isInteger(saved.iconSize) && saved.iconSize >= 75 && saved.iconSize <= 200 ? saved.iconSize : 100,
+    labels: categoryLabels.some(([id]) => id === saved.labels) ? saved.labels : 'icons',
+    layout: layouts.some(([id]) => id === saved.launcher) ? saved.launcher : 'shelves',
+    theme, accent: selectedAccent,
+    surface: saved.surface === 'tint' ? 'tint' : 'windows',
+    photoMode: photoModes.some(([mode]) => mode === saved.photoMode) ? saved.photoMode : 'fixed',
+    monochrome: saved.monochrome === true,
+    typeface: typefaces.some(([key]) => key === saved.typeface) ? saved.typeface : 'apple',
+    dots: Object.fromEntries(dotTypes.map(([tone]) => [tone, saved.dots?.[tone] ?? (tone !== 'good' || saved.showUp === true)])),
+    newTabs: saved.newTabs === true,
+    hidden: new Set(Array.isArray(saved.hidden) ? saved.hidden : []),
+    start: sections.some(([id]) => id === saved.start) ? saved.start : 'overview',
+  };
+}
 const state = {
+  ...appearance(saved),
   page: sections.some(([id]) => id === saved.start) ? saved.start : 'overview',
-  shape: iconShapes.some(([id]) => id === saved.shape) ? saved.shape : 'original',
-  ...Object.fromEntries(Object.entries(dimensions).map(([key, [, min, max, , fallback, unit]]) => {
-    const value = saved[key];
-    const valid = Number.isInteger(value) && value >= min && value <= max;
-    return [key, valid ? value : (key.startsWith('spacing') ? defaultGap : fallback)];
-  })),
-  iconSize: Number.isInteger(saved.iconSize) && saved.iconSize >= 75 && saved.iconSize <= 200 ? saved.iconSize : 100,
-  labels: categoryLabels.some(([id]) => id === saved.labels) ? saved.labels : 'icons',
-  layout: layouts.some(([id]) => id === saved.launcher) ? saved.launcher : 'shelves',
-  theme, accent: selectedAccent,
-  surface: saved.surface === 'tint' ? 'tint' : 'windows',
-  photoMode: photoModes.some(([mode]) => mode === saved.photoMode) ? saved.photoMode : 'fixed',
-  monochrome: saved.monochrome === true,
-  typeface: typefaces.some(([key]) => key === saved.typeface) ? saved.typeface : 'apple',
-  dots: Object.fromEntries(dotTypes.map(([tone]) => [tone, saved.dots?.[tone] ?? (tone !== 'good' || saved.showUp === true)])),
-  newTabs: saved.newTabs === true,
-  hidden: new Set(Array.isArray(saved.hidden) ? saved.hidden : []),
-  start: sections.some(([id]) => id === saved.start) ? saved.start : 'overview',
   filter: 'all', eventFilter: 'all', paletteQuery: '', paletteIndex: 0,
   apps: [],
   data: emptyTelemetry(), loading: true, refreshing: false, catalogProblem: false, catalogSource: '',
@@ -108,11 +118,12 @@ const state = {
 
 function save() {
   try {
-    localStorage.setItem(preferenceKey, JSON.stringify({
+    saveSection('preferences',{
+      manualTransparency: state.manualTransparency,
       windowTransparency: state.windowTransparency, windowPhoto: state.windowPhoto,
       surface: state.surface, photoMode: state.photoMode, monochrome: state.monochrome, strength: state.strength, blur: state.blur,
       theme: state.theme, typeface: state.typeface, accentFamily: state.accent, shape: state.shape, iconSize: state.iconSize, spacingX: state.spacingX, spacingY: state.spacingY, contentWidth: state.contentWidth, dots: state.dots, start: state.start, launcher: state.layout, labels: state.labels, hidden: [...state.hidden], newTabs: state.newTabs,
-    }));
+    });
   } catch {
     announce('Browser storage is unavailable. Changes apply to this session.');
   }
@@ -583,7 +594,7 @@ function pageContent() {
 }
 
 // Use the local calendar in the browser so DST and browser time zones don't shift the rotation.
-const photoCalendar = new Intl.DateTimeFormat('en-GB', {timeZone:zone,year:'numeric',month:'numeric',day:'numeric'});
+const photoCalendar = new Intl.DateTimeFormat('en-GB', {timeZone:options.shared?'UTC':zone,year:'numeric',month:'numeric',day:'numeric'});
 function photoDay() {
   const date = Object.fromEntries(photoCalendar.formatToParts(new Date()).map(p=>[p.type,p.value]));
   return Date.UTC(+date.year, date.month-1, +date.day) / 86400000;
@@ -644,8 +655,13 @@ function readableAccent(hex,background){
 }
 
 // The slider spans 0–90% physical transparency. Keep the stored UI scale.
+function displayedDimension(key) {
+  if (key === 'windowTransparency' && reduceTransparency.matches && !state.manualTransparency) return 0;
+  return state[key];
+}
+
 function panelTransparency(){
-  return state.windowTransparency * .9;
+  return displayedDimension('windowTransparency') * .9;
 }
 
 function wallpaperField(root, width, height) {
@@ -737,7 +753,8 @@ function wallpaperField(root, width, height) {
 function updateMaterial(){
   materialFrame=0;
   const root=document.getElementById('home-ops');
-  const active=photoSource && state.surface==='windows' && !reduceTransparency.matches;
+  const active=photoSource && state.surface==='windows' && panelTransparency()>0;
+  root.toggleAttribute('data-panel-photo',!!active);
   const clear=active && panelTransparency()>65;
   root.toggleAttribute('data-clear-glass',!!clear);
   const view=root.querySelector('.wallpaper').getBoundingClientRect();
@@ -807,31 +824,51 @@ async function loadPhoto(shuffle = false) {
   try {
     let cache;
     try { cache = await window.caches.open(photoCache); } catch {}
+    let preferred='';
+    if (!options.shared && !shuffle) {
+      try {
+        const last=JSON.parse(localStorage.getItem(photoCache));
+        if (last && (state.photoMode==='fixed' || last.day===today)) preferred=last.id;
+      } catch {}
+    }
     if (!shuffle) {
       try {
         const cached = await cache?.match(photoKey);
         if (cached && request === photoRequest) {
-          if (cached.headers.get('X-Photo-Id') !== displayedPhoto) await showPhoto(cached, request);
-          if (state.photoMode === 'fixed' || Number(cached.headers.get('X-Photo-Day')) === today) {
+          if (options.shared && profile.migrate && !profile.photo?.id &&
+              (state.photoMode==='fixed' || Number(cached.headers.get('X-Photo-Day'))===today))
+            preferred=cached.headers.get('X-Photo-Id') || '';
+          if (cached.headers.get('X-Photo-Id') !== displayedPhoto && (!options.shared ||
+              !profile.photo?.id || cached.headers.get('X-Photo-Id')===profile.photo.id)) await showPhoto(cached, request);
+          if (!options.shared && (state.photoMode === 'fixed' || Number(cached.headers.get('X-Photo-Day')) === today)) {
             photoMessage = '';
             return;
           }
         }
       } catch { /* Fetch again if the browser discarded a cached image. */ }
-      if (state.photoMode === 'fixed' && displayedPhoto) { photoMessage = ''; return; }
+      if (!options.shared && state.photoMode === 'fixed' && displayedPhoto) { photoMessage = ''; return; }
     }
     if (request !== photoRequest) return;
     const response = await fetch('/api/background', {cache:'no-store',signal:AbortSignal.timeout(22000),
-      headers:{'X-Home-Ops':'photo','X-Previous-Photo':displayedPhoto || ''}});
+      method:options.shared?'POST':'GET',
+      headers:{'X-Home-Ops':'photo','X-Previous-Photo':displayedPhoto || '',
+        'X-Photo-Mode':shuffle?'shuffle':state.photoMode,'X-Photo-Day':String(today),'X-Preferred-Photo':preferred}});
     if (!response.ok) throw Error('Provider unavailable');
     const stored = response.clone();
     await showPhoto(response, request);
     if (request !== photoRequest) return;
     photoMessage = '';
+    let remembered=false;
+    if (!options.shared) {
+      try {
+        localStorage.setItem(photoCache,JSON.stringify({id:displayedPhoto,day:today}));
+        remembered=true;
+      } catch {}
+    }
     try {
       await cache.put(photoKey, new Response(stored.body, {headers:{
         'Content-Type':stored.headers.get('Content-Type'),'X-Photo-Id':displayedPhoto,'X-Photo-Day':String(today)}}));
-    } catch { photoMessage = 'Photo storage unavailable. This photo is temporary.'; }
+    } catch { if (!options.shared && !remembered) photoMessage = 'Photo storage unavailable. This photo is temporary.'; }
   } catch {
     if (request !== photoRequest) return;
     photoMessage = displayedPhoto ? 'Couldn’t fetch a new photo. Keeping the current one.' : 'Photo unavailable. Try Shuffle.';
@@ -975,8 +1012,8 @@ function choices(key, options) {
 function dimensionControl(key) {
   const [label,min,max,step,,unit] = dimensions[key];
   return `<div class="ho-setting icon-adjust"><label for="${key}"><strong>${label}</strong></label>
-    <div class="icon-controls"><input type="range" id="${key}" min="${min}" max="${max}" step="${step}" value="${state[key]}">
-    <output for="${key}">${state[key]}${unit}</output>
+    <div class="icon-controls"><input type="range" id="${key}" min="${min}" max="${max}" step="${step}" value="${displayedDimension(key)}">
+    <output for="${key}">${displayedDimension(key)}${unit}</output>
     <button type="button" data-action="reset-dimension" data-value="${key}" aria-label="Reset ${label}">${icon('reset',14)}</button></div></div>`;
 }
 
@@ -992,6 +1029,10 @@ function applySpacing(root) {
   scheduleMaterial();
   tintRanges(root);
   root.style.setProperty('--window-alpha', (100 - panelTransparency()) / 100);
+  // Popovers float above text and icons, so keep a little more tint at the clear end.
+  const amount = displayedDimension('windowTransparency') / 100;
+  root.toggleAttribute('data-solid-popovers', amount === 0);
+  root.style.setProperty('--popover-alpha', 1 - amount ** .5 * (state.theme === 'dark' ? .67 : .58));
   root.style.setProperty('--photo-strength', (state.surface === 'windows' ? state.windowPhoto : state.strength) / 100);
   root.style.setProperty('--photo-blur', state.blur + 'px');
   root.style.setProperty('--spacing-x', state.spacingX / 100);
@@ -999,7 +1040,7 @@ function applySpacing(root) {
   root.style.setProperty('--content-width', (state.contentWidth / 1.25) + 'px');
   for (const [key, spec] of Object.entries(dimensions)) {
     const output = root.querySelector(`output[for="${key}"]`);
-    if (output) output.textContent = state[key] + spec[5];
+    if (output) output.textContent = displayedDimension(key) + spec[5];
   }
   if (state.modal === 'settings') scheduleIconPreview();
 }
@@ -1474,7 +1515,8 @@ function click(event) {
     case 'shuffle': loadPhoto(true); break;
     case 'reset-dimension':
       state[value] = dimensions[value][4];
-      document.getElementById(value).value = state[value];
+      if (value === 'windowTransparency') state.manualTransparency = false;
+      document.getElementById(value).value = displayedDimension(value);
       applySpacing(document.getElementById('home-ops'));
       save();
       break;
@@ -1679,7 +1721,7 @@ function installLenses(root) {
     }
   });
   function watch(el) {
-    if (!el || ids.has(el) || !window.chrome || matchMedia('(prefers-reduced-transparency: reduce)').matches) return;
+    if (!el || ids.has(el) || !window.chrome) return;
     const id='ho-lens-'+(++serial);
     ids.set(el,id);
     resize.observe(el);
@@ -1719,7 +1761,11 @@ function mount() {
       state.lastFocus?.focus({preventScroll: true});
     }
   });
-  reduceTransparency.addEventListener('change',scheduleMaterial);
+  reduceTransparency.addEventListener('change', () => {
+    const slider = document.getElementById('windowTransparency');
+    if (slider) slider.value = displayedDimension('windowTransparency');
+    applySpacing(root);
+  });
   installGlassLabels(root);
   window.addEventListener('resize',scheduleMaterial);
   window.addEventListener('resize',placeSections);
@@ -1739,6 +1785,7 @@ function mount() {
   root.addEventListener('input', event => {
     if(event.target.id==='wx-query')weatherUI.search(event.target.value);
     if (Object.hasOwn(dimensions, event.target.id)) {
+      if (event.target.id === 'windowTransparency') state.manualTransparency = true;
       state[event.target.id] = event.target.valueAsNumber;
       applySpacing(root);
       save();
@@ -1816,6 +1863,13 @@ function mount() {
   }
   setInterval(clock, 1000);
   loadPhoto();
+  if (options.shared) {
+    if (profileIssue) announce('Shared profile unavailable. Check your connection.');
+    setInterval(syncProfile,10000);
+    window.addEventListener('pagehide',flushProfile);
+    document.addEventListener('visibilitychange',()=>document.hidden ? flushProfile() : syncProfile());
+    root.addEventListener('change',flushProfile);
+  }
   setInterval(checkPhotoDay, 10000);
   document.addEventListener('visibilitychange', checkPhotoDay);
   const syncVisible = () => {

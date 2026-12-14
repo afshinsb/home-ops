@@ -661,11 +661,11 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 
 /* Single continuous surface. Only the outer edge catches the light. */
 #home-ops{
- --tint:rgb(33 36 44 / .52);--rim:#ffffff30;--lift:#0005;
+ --tint:rgb(33 36 44 / var(--popover-alpha,.52));--rim:#ffffff30;--lift:#0005;
  --frost:blur(22px) saturate(145%);--well:#ffffff0e;--active:#ffffff16;--toggle-ink:#16181b;
 }
 #home-ops:not([data-theme=dark]){
- --tint:color-mix(in srgb,var(--card) 59%,transparent);--rim:#ffffff9e;--lift:#24243824;
+ --tint:color-mix(in srgb,var(--card) calc(var(--popover-alpha,.59) * 100%),transparent);--rim:#ffffff9e;--lift:#24243824;
  --well:#2223320d;--active:#ffffffb8;--toggle-ink:white
 }
 #home-ops :is(#ho-dialog,.settings-track .swatches,.dock-label,.ho-skip,select){
@@ -753,10 +753,10 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
  #home-ops select::picker(select){animation:glass-in .2s ease-out}
  #home-ops #ho-dialog::backdrop{animation:veil-in .22s ease}
 }
-@media(prefers-reduced-transparency:reduce){
- #home-ops :is(#ho-dialog,.settings-track .swatches,.dock-label){background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}
- #home-ops select::picker(select){background:var(--card);backdrop-filter:none}
+#home-ops[data-solid-popovers] :is(#ho-dialog,.settings-track .swatches,.dock-label,.ho-skip){
+ background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none
 }
+#home-ops[data-solid-popovers] select::picker(select){background:var(--card);backdrop-filter:none}
 #home-ops .preview-item>img{object-fit:contain}
 #home-ops .settings-track .icon-adjust output{white-space:nowrap}
 @media(min-width:1700px){
@@ -1032,9 +1032,7 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
  #home-ops[data-surface=windows] .summary svg{display:none}
  #home-ops[data-surface=windows] .summary a{grid-template-columns:minmax(0,1fr)}
 }
-@media(prefers-reduced-transparency:reduce){
- #home-ops{--matte:var(--card)!important}
-}
+#home-ops[data-surface=windows]:not([data-panel-photo]){--matte:var(--card)}
 
 #home-ops[data-surface=tint] .system-lower>section{padding-inline:clamp(15px,1.65vw,32px)}
 #home-ops[data-surface=tint] .system-lower>section:first-child{padding-left:0}
@@ -1065,22 +1063,20 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
    Avoid fixed background attachment, which can scroll with content on mobile. */
 #home-ops .panel-glass{display:none}
 #home-ops[data-surface=windows] .bar::before{background:var(--card)}
-@media not (prefers-reduced-transparency:reduce){
- #home-ops[data-surface=windows][data-photo] .ho-main :has(>.panel-glass){
-   position:relative;isolation:isolate;background:transparent
- }
- #home-ops[data-surface=windows][data-photo] .bar::before{background:none}
- #home-ops[data-surface=windows][data-photo] .panel-glass{
-   display:block;position:absolute;inset:0;pointer-events:none;z-index:-1;
-   clip-path:inset(0 round var(--panel-radius));background:var(--matte)
- }
- #home-ops[data-surface=windows][data-photo] .bar>.panel-glass{
-   clip-path:inset(0 round calc(var(--panel-radius) + 3px))
- }
- #home-ops .panel-glass::before{
-   content:"";position:fixed;inset:0;pointer-events:none;
-   background:var(--panel-photo,none) var(--panel-bleed,0px) var(--panel-bleed,0px)/var(--panel-size,cover) no-repeat
- }
+#home-ops[data-surface=windows][data-panel-photo] .ho-main :has(>.panel-glass){
+  position:relative;isolation:isolate;background:transparent
+}
+#home-ops[data-surface=windows][data-panel-photo] .bar::before{background:none}
+#home-ops[data-surface=windows][data-panel-photo] .panel-glass{
+  display:block;position:absolute;inset:0;pointer-events:none;z-index:-1;
+  clip-path:inset(0 round var(--panel-radius));background:var(--matte)
+}
+#home-ops[data-surface=windows][data-panel-photo] .bar>.panel-glass{
+  clip-path:inset(0 round calc(var(--panel-radius) + 3px))
+}
+#home-ops[data-panel-photo] .panel-glass::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:var(--panel-photo,none) var(--panel-bleed,0px) var(--panel-bleed,0px)/var(--panel-size,cover) no-repeat
 }
 #home-ops #prefs-background .photo-status:empty{display:none}
 
@@ -1273,10 +1269,21 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
   color:var(--text);background:color-mix(in srgb,var(--bg) 82%,transparent);
   backdrop-filter:blur(20px);box-shadow:0 8px 26px #0003;font:500 15px system-ui}
 .layout-ghost svg{color:var(--aqua);flex:none}
-@media(prefers-reduced-motion:no-preference){
-  #home-ops .layout-item .ho-app-icon{animation:ho-jiggle .23s ease-in-out infinite alternate}
-  #home-ops .layout-item:nth-child(even) .ho-app-icon{animation-delay:-.22s}
-  @keyframes ho-jiggle{from{transform:rotate(-2.8deg)}to{transform:rotate(2.8deg)}}
+/* Reserve the artwork's full box even when the launcher uses oversized icons.
+   Only explicitly unlocked icons opt into motion. Labels and drag targets stay still. */
+#home-ops .launcher .layout-item{--app-size:34px;gap:12px;padding:7px 10px}
+#home-ops .launcher .layout-item .ho-app-icon,
+#home-ops .launcher .layout-item .ho-app-icon>.adaptive{
+  width:var(--app-size);height:var(--app-size);flex:none
+}
+#home-ops .launcher .layout-item:not(.lifting) .ho-app-icon{
+  transform-origin:center;animation:ho-jiggle .19s ease-in-out infinite alternate!important
+}
+#home-ops .launcher .layout-item:nth-child(even) .ho-app-icon{animation-delay:-.19s!important}
+#home-ops .launcher .layout-item:nth-child(3n) .ho-app-icon{animation-duration:.22s!important}
+@keyframes ho-jiggle{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
+@media(max-width:760px){
+  #home-ops .launcher .layout-item{--app-size:36px;gap:9px;padding:7px 1px}
 }
 #home-ops .layout-form{display:grid;gap:10px;max-height:65dvh;overflow-y:auto}
 #home-ops .layout-form>label{display:grid;grid-template-columns:24% minmax(0,1fr);align-items:center;gap:6px;font-size:12px}

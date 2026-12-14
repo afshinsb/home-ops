@@ -1,15 +1,14 @@
-// City selection is private to this browser profile. No device location request.
+// City selection follows the active profile. No device location request.
 const weatherUI = (() => {
-  const storageKey='home-ops.weather.v1';
   const valid=p=>p && typeof p.name==='string' && Number.isFinite(p.lat) && Math.abs(p.lat)<=90 && Number.isFinite(p.lon) && Math.abs(p.lon)<=180;
   let places=[], selected=0, results=[], timer, searchId=0;
-  try {
-    const stored=JSON.parse(localStorage.getItem(storageKey));
+  function restore(stored) {
     if(stored?.places?.length && stored.places.every(valid)){
       places=stored.places.slice(0,5);
       if(Number.isInteger(stored.selected) && places[stored.selected]) selected=stored.selected;
     }
-  } catch {}
+  }
+  restore(readSection('weather'));
   const cache=new Map();
   const id=p=>p.lat.toFixed(3)+','+p.lon.toFixed(3);
   const data=p=>cache.get(id(p));
@@ -161,10 +160,10 @@ const weatherUI = (() => {
       selected=places.findIndex(p=>id(p)===id(place) || (p.name===place.name && p.region===place.region && p.country===place.country && Math.abs(p.lat-place.lat)<.15 && Math.abs(p.lon-place.lon)<.15));
       if(selected<0)selected=places.push(place)-1;
     }else return;
-    try{localStorage.setItem(storageKey,JSON.stringify({places,selected}));}catch{}
+    try{saveSection('weather',{places,selected});}catch{}
     edit(name==='wx-remove');
     refresh();
     document.querySelector('#wx-cities [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   }
-  return {dialog,action,refresh,search};
+  return {dialog,action,refresh,search,restore(value){restore(value);refresh();}};
 })();

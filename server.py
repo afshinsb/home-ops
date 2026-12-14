@@ -1,5 +1,6 @@
 """Local dashboard. No static directory or arbitrary file routes."""
 import argparse
+from src.profile_store import Profile, read_change, same_origin, photo_request
 from datetime import datetime, timezone
 from http.client import HTTPSConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -42,14 +43,17 @@ def read_json(connection, path, headers=None):
 photo_slots = BoundedSemaphore(4)
 
 
-def random_photo(previous):
+def random_photo(previous, preferred=None):
     if not photo_slots.acquire(timeout=1):
         raise OSError('Busy')
     try:
         for _ in range(3):
             origin = HTTPSConnection("picsum.photos", timeout=5)
             try:
-                origin.request("GET", "/2560/1440?random=" + secrets.token_hex(12))
+                fixed = re.fullmatch('[0-9]{1,6}', preferred or '')
+                path = ('/id/' + preferred + '/2560/1440' if fixed else
+                        '/2560/1440?random=' + secrets.token_hex(12))
+                origin.request("GET", path)
                 response = origin.getresponse()
                 target = urlsplit(response.getheader("Location", ""))
                 match = re.fullmatch(r"/id/(\d{1,6})/2560/1440[.]jpg", target.path)
@@ -219,11 +223,21 @@ def snapshot(path, demo=False):
 def serve(args):
     folder = ROOT / ('examples' if args.demo else 'local')
     config = catalog(folder/'catalog.json')
-    options = dict(version=VERSION, demo=args.demo, weather=args.weather, photos=args.photos)
+    profile = None
+    if args.profile_dir:
+        def provider(previous, preferred):
+            if args.photos:
+                return random_photo(previous, preferred)
+            if re.fullmatch('[0-2]', preferred or ''):
+                previous = str((int(preferred)-1) % 3)
+            return studio(previous)
+        namespace = ('demo' if args.demo else 'local') + ('-photos' if args.photos else '-studio')
+        profile = Profile(args.profile_dir / namespace, provider)
+    options = dict(shared=bool(profile), version=VERSION, demo=args.demo, weather=args.weather, photos=args.photos)
     src = ROOT/'src'
     scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps((src/'styles.css').read_text(encoding='utf-8'))+';']
-    scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','weather.js','editor.js','dashboard.js')]
-    bundle = ("(() => {\n'use strict';\n"+'\n'.join(scripts)+'\n})();').encode()
+    scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','sync.js','weather.js','editor.js','dashboard.js')]
+    bundle = ("(async () => {\n'use strict';\n"+'\n'.join(scripts)+'\n})();').encode()
     allowed = {f'{host}:{args.port}' for host in ('localhost','127.0.0.1')}
 
     class Handler(BaseHTTPRequestHandler):
@@ -246,6 +260,25 @@ def serve(args):
         def send_json(self, data):
             self.reply(json.dumps(data, allow_nan=False).encode(), 'application/json')
 
+        def do_POST(self):
+            if not profile or self.headers.get('Host') not in allowed or not same_origin(self):
+                return self.send_error(403)
+            kind = self.headers.get('X-Home-Ops')
+            try:
+                if self.path == '/api/profile' and kind == 'profile':
+                    result = profile.update(read_change(self))
+                    if result is None:
+                        return self.send_error(409)
+                    return self.send_json(result)
+                if self.path == '/api/background' and kind == 'photo':
+                    key, body = profile.background(*photo_request(self))
+                    return self.reply(body, 'image/jpeg' if args.photos else 'image/svg+xml', key)
+            except (TypeError, ValueError, KeyError, RecursionError):
+                return self.send_error(400)
+            except (OSError, HTTPException):
+                return self.send_error(503)
+            self.send_error(403)
+
         def do_GET(self):
             if self.headers.get('Host') not in allowed:
                 return self.send_error(403)
@@ -263,19 +296,24 @@ def serve(args):
             if path == '/api/telemetry':
                 return self.send_json(snapshot(folder/'telemetry.json',args.demo))
             kind = self.headers.get('X-Home-Ops')
+            if profile and path == '/api/profile' and kind == 'profile':
+                return self.send_json(dict(profile.read(), migrate=True))
             if path == '/api/weather' and kind == 'weather' and args.weather:
                 try:
                     data = weather(query)
                 except (OSError, HTTPException, KeyError, TypeError, ValueError):
                     data = None
                 return self.send_json(data or {'unavailable':True})
-            if path == '/api/background' and kind == 'photo':
+            if not profile and path == '/api/background' and kind == 'photo':
                 previous = self.headers.get('X-Previous-Photo')
+                preferred = self.headers.get('X-Preferred-Photo')
+                if not args.photos and re.fullmatch('[0-2]', preferred or ''):
+                    previous = str((int(preferred)-1) % 3)
                 if not args.photos:
                     key, body = studio(previous)
                     return self.reply(body, 'image/svg+xml',key)
                 try:
-                    key, body = random_photo(previous)
+                    key, body = random_photo(previous, preferred)
                     return self.reply(body, 'image/jpeg',key)
                 except (HTTPException, OSError, ValueError):
                     return self.send_error(503)
@@ -289,6 +327,8 @@ def serve(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--profile-dir', type=Path,
+                        help='Share settings and wallpaper across all clients of this trusted instance')
     parser.add_argument('--port',type=int,default=8080)
     parser.add_argument('--container', action='store_true',
                         help='Listen on all interfaces inside a container. Publish on loopback only.')
