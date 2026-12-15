@@ -83,7 +83,7 @@ In an installed workspace, choose **All apps → Workspace**. Give your dashboar
 
 **Services**
 
-Review shortcuts discovered from Docker labels. [Connect a service](docs/integrations.md) or map numeric fields from a JSON API to your own widgets.
+In v1.5.2, choose **Services → Add service** to [connect a service](docs/integrations.md) or map numeric fields from a JSON API. Review shortcuts discovered from Docker labels before adding them.
 
 - **Infrastructure** · Docker, Proxmox
 - **Media** · Jellyfin, Plex
@@ -98,6 +98,13 @@ Export your shared configuration, restore it or undo the last restore. [What the
 <td width="39%" valign="top"><img width="100%" src="docs/workspace.png" alt="Building a Movie night dashboard with three shortcuts and a note"></td>
 </tr>
 </table>
+
+<details>
+<summary><strong>See the integration manager in v1.5.2</strong></summary>
+
+<img src="docs/service-manager.png" width="460" alt="Workspace service editor for a Jellyfin library with an optional shortcut and private API key">
+
+</details>
 
 ## Install HOME OPS
 

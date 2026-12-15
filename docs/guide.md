@@ -43,11 +43,11 @@ The Docker installer keeps access data in `/data/access` inside the persistent v
 
 ## Persistent installation
 
-Use the prebuilt image and Compose file from the [installation guide](../README.md#install-home-ops). Verify the image against its SHA-256 checksum before loading. The wizard appears on a new, empty workspace. Choose a theme and launcher style, then add a shortcut or select **Skip app**. Use **All apps → Edit apps** to make changes.
+Use the prebuilt image and Compose file from the [installation guide](../README.md#install-home-ops). For an offline archive, verify its SHA-256 checksum before loading. The wizard appears on a new, empty workspace. Choose a theme and launcher style, then add a shortcut or select **Skip app**. Use **All apps → Edit apps** to make changes.
 
 If port 8080 is busy, add `HOME_OPS_PORT=8081` to a local `.env` beside the Compose file and open `http://127.0.0.1:8081/`.
 
-The installer uses a named volume, `home-ops-profile`, mounted at `/data`. Keep the Compose file and local environment settings. To back up the dashboard, stop it with `docker compose -f compose.install.yaml stop`, export the volume using Docker Desktop or your volume backup tool, then run `docker compose -f compose.install.yaml start`. Preserve the volume when replacing containers. Upgrade by loading the next image and running the matching Compose file with `up -d`. Keep the prior image and Compose file for rollback. Run only one server per profile.
+The installer uses a named volume, `home-ops-profile`, mounted at `/data`. Keep the Compose file and local environment settings. To back up the dashboard, stop it with `docker compose -f compose.install.yaml stop`, export the volume using Docker Desktop or your volume backup tool, then run `docker compose -f compose.install.yaml start`. Preserve the volume when replacing containers. Treat it as sensitive because the integration manager stores credentials in plaintext in the private profile directory. Upgrade by obtaining the next matching Compose file and running it with `up -d`. For an offline upgrade, load the matching image first and set `HOME_OPS_IMAGE` to its local tag when using v1.5.2 or later. Keep the prior image and Compose file for rollback. Run only one server per profile.
 
 Python setup stores the profile under `local/profiles`. Copy the directory with the server stopped. When upgrading a classic installation, preserve the catalog, profiles and command flags. To move browser-only settings to a server profile first, follow [Shared profile](#shared-profile) in classic mode before enabling `--setup`. Use the same profile directory and photo mode.
 
