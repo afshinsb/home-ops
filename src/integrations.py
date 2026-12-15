@@ -5,11 +5,12 @@ import json
 from math import isfinite
 import os
 import re
+import secrets
 from threading import Lock, Thread
 from time import monotonic
 from urllib.parse import urlsplit
 
-from src.profile_store import identifier, require
+from src.profile_store import identifier, require, replace_file
 
 PATHS = {
     'docker': '/containers/json?all=1',
@@ -54,7 +55,7 @@ def request(source):
     url = address(source['url'])
     kind = source['type']
     headers = {'Accept':'application/json', 'User-Agent':'HOME-OPS'}
-    secret = os.getenv('HOME_OPS_KEY_'+source['id'].upper())
+    secret = source['credential'] if 'credential' in source else os.getenv('HOME_OPS_KEY_'+source['id'].upper())
     if secret:
         require(url.scheme == 'https' or url.hostname in ('localhost','127.0.0.1','::1'))
         if kind == 'adguard':
@@ -136,19 +137,88 @@ def discover(source, rows):
 
 
 class Integrations:
-    def __init__(self, sources):
+    def __init__(self, sources, store=None):
         require(isinstance(sources,list) and len(sources)<=24)
         self.sources = {}
         for source in sources:
             validate_source(source)
             require(source['id'] not in self.sources)
             self.sources[source['id']] = source
+        self.fixed = self.sources.copy()
+        self.store = store
+        self.revision = secrets.token_hex(16)
+        if store and store.exists():
+            saved = json.loads(store.read_bytes())
+            require(isinstance(saved, list) and len(saved)+len(sources) <= 24)
+            for item in saved:
+                require(isinstance(item, dict))
+                credential = item.pop('credential')
+                self._validate(item, credential)
+                require(item['id'] not in self.sources)
+                self.sources[item['id']] = dict(item, credential=credential)
         self.results = {}
         self.pending = set()
         self.lock = Lock()
 
-    def _poll(self, key):
-        source = self.sources[key]
+    @staticmethod
+    def _validate(item, credential):
+        validate_source(item)
+        require(item['name'].strip() and isinstance(credential, str) and len(credential) <= 4096)
+        if credential:
+            require(credential.isascii() and credential.isprintable())
+            url = address(item['url'])
+            require(url.scheme == 'https' or url.hostname in ('localhost','127.0.0.1','::1'))
+
+    def catalog(self):
+        with self.lock:
+            items = []
+            for key, source in self.sources.items():
+                if key in self.fixed:
+                    items.append(dict(id=key, name=source['name'], type=source['type'], fixed=True))
+                else:
+                    public = source.copy()
+                    public['hasKey'] = bool(public.pop('credential'))
+                    items.append(public)
+            return dict(items=items, revision=self.revision)
+
+    def change(self, payload):
+        require(self.store and isinstance(payload, dict))
+        with self.lock:
+            if payload['revision'] != self.revision:
+                return False
+            updated = self.sources.copy()
+            op = payload['op']
+            if op == 'add':
+                require(len(updated) < 24)
+                key = 'ui_' + secrets.token_hex(12)
+                require(key not in updated)
+            else:
+                key = payload['id']
+                require(key in updated and key not in self.fixed)
+            if op == 'remove':
+                del updated[key]
+            else:
+                require(op in ('add','edit'))
+                item = payload['source']
+                require(isinstance(item, dict) and 'id' not in item)
+                item = dict(item, id=key)
+                previous = updated.get(key, {})
+                credential = payload.get('credential', previous.get('credential', ''))
+                # Never forward a stored key to a different endpoint or adapter.
+                if credential and 'credential' not in payload:
+                    require(all(item[k] == previous[k] for k in ('url','type')))
+                self._validate(item, credential)
+                updated[key] = dict(item, credential=credential)
+            saved = [v for k,v in updated.items() if k not in self.fixed]
+            replace_file(self.store, json.dumps(saved).encode())
+            self.sources = updated
+            self.results.pop(key, None)
+            self.revision = secrets.token_hex(16)
+            return True
+
+    def _poll(self, key, source=None):
+        if source is None:
+            source = self.sources[key]
         result = dict(status='offline', metrics={}, apps=[])
         try:
             raw = request(source)
@@ -164,7 +234,8 @@ class Integrations:
             result['status'] = 'invalid'
         finally:
             with self.lock:
-                self.results[key] = monotonic(), result
+                if self.sources.get(key) is source:
+                    self.results[key] = monotonic(), result
                 self.pending.discard(key)
 
     def read(self):
@@ -175,7 +246,7 @@ class Integrations:
                 age = monotonic()-stamp
                 if age >= 60 and key not in self.pending and len(self.pending)<3:
                     self.pending.add(key)
-                    Thread(target=self._poll,args=(key,),daemon=True).start()
+                    Thread(target=self._poll,args=(key,source),daemon=True).start()
                 item = row if age < 90 else dict(status='loading',metrics={},apps=[])
                 items.append(dict(item,id=key,name=source['name'],kind=source['type'],link=source.get('link')))
         return items

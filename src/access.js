@@ -223,7 +223,7 @@ async function confirmEdit() {
     d.className='ac-shell';
     d.setAttribute('aria-labelledby','ac-verify-title');
     d.innerHTML=`<h1 id="ac-verify-title">Unlock editing</h1>
-      <form><p>Confirm your password to edit apps for the next 15 minutes.</p>
+      <form><p>Confirm your password to edit this workspace for the next 15 minutes.</p>
       ${passwordField('current','Admin password')}<div role="alert"></div>
       <div class="ac-actions"><button type="button">Cancel</button>
       <button type="submit" class="ac-primary">Unlock</button></div></form>`;

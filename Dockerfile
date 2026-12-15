@@ -1,4 +1,5 @@
 FROM python:3.13-slim
+LABEL org.opencontainers.image.source="https://github.com/afshinsb/home-ops"
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY server.py LICENSE ./

@@ -74,7 +74,7 @@ function showWorkspace() {
     say('Working…');
     try {await fn();}
     catch(e) {say(e.message || 'Failed. Reload and try again.');}
-    finally {busy=false;panel.inert=false;}
+    finally {busy=false;panel.inert=false;if(message.textContent==='Working…')say('');}
   }
   async function saveBoard(items,id) {
     if (!await confirmEdit()) return say('Changes cancelled.');
@@ -132,6 +132,99 @@ function showWorkspace() {
       run(()=>saveBoard(item?boards().map(b=>b===item?next:b):[...boards(),next],next.id));
     };
   }
+  const adapters={
+    docker:['Docker','Use a restricted read-only proxy.'],
+    proxmox:['Proxmox','API token ID and value without the PVEAPIToken prefix.'],
+    jellyfin:['Jellyfin','API key'],plex:['Plex','Plex token'],
+    pihole:['Pi-hole','Pi-hole v6 session ID. Renew it when it expires.'],
+    adguard:['AdGuard Home','Enter username:password.'],
+    sonarr:['Sonarr','API key'],radarr:['Radarr','API key'],
+    qbittorrent:['qBittorrent','API key for version 5.2 or later.'],
+    json:['Custom JSON','Optional bearer token. Use the full endpoint URL.']
+  };
+  const connectionHeaders={'X-Home-Ops':'connections','Content-Type':'application/json'};
+  let catalog;
+  async function loadServices() {
+    const res=await fetch('/api/connections',{headers:connectionHeaders});
+    if(!res.ok)throw Error('Unable to load services. Sign in again.');
+    catalog=await res.json();
+    await refresh();
+    services();
+  }
+  async function changeConnection(payload) {
+    if(!await confirmEdit())return say('Changes cancelled.');
+    const res=await fetch('/api/connections',{method:'POST',headers:connectionHeaders,
+      body:JSON.stringify({...payload,revision:catalog.revision})});
+    if(res.status===409)throw Error('Services changed on another device. Reopen Services.');
+    if(!res.ok)throw Error(res.status===400?'Check the URLs, credentials and metric paths. Use HTTPS with credentials.':'Unable to save. Check your session and storage.');
+    await loadServices();
+    say(payload.op==='remove'?'Service removed.':'Saved. Refresh the list in a few seconds for results.');
+  }
+  function connectionForm(item={}) {
+    say('');
+    panel.innerHTML=`<form autocomplete="off" id="ws-service">
+      <h3>${item.id?'Edit':'Add'} service</h3>
+      <label>Service<select name="adapter">${Object.entries(adapters).map(([key,[label]])=>
+        `<option value="${key}">${label}</option>`).join('')}</select></label>
+      <label>Display name<input name="title" required maxlength="60"></label>
+      <label>API URL<input name="endpoint" required type="url" maxlength="1024" placeholder="https://media.example.org"></label>
+      <small>Use a server you manage. Leave credentials and query strings out of URLs.</small>
+      <label>Shortcut URL (optional)<input name="link" type="url" maxlength="1024"></label>
+      <label>Credential<input name="credential" type="password" autocomplete="new-password" maxlength="4096"
+        placeholder="${item.hasKey?'Leave blank to keep saved credential':'Optional'}"></label>
+      <small id="ws-help"></small>
+      <small>Stored on this server in a private file, unencrypted. Use a restricted key.</small>
+      ${item.hasKey?'<label class="ws-inline"><input name="clearKey" type="checkbox">Remove saved credential</label>':''}
+      <div id="ws-fields" hidden><strong>Numeric metrics</strong><p>Label and field path, for example Room °C and room.temp</p></div>
+      <div class="ws-actions">
+        ${item.id?'<button type="button" id="ws-remove-service">Remove</button>':''}
+        <button type="button" id="ws-cancel">Cancel</button><button class="ws-primary">Save service</button>
+      </div></form>`;
+    const form=panel.querySelector('form'), f=form.elements, fields=form.querySelector('#ws-fields');
+    f.adapter.value=item.type||'docker';
+    f.title.value=item.name||'';
+    f.endpoint.value=item.url||'';
+    f.link.value=item.link||'';
+    const pairs=Object.entries(item.fields||{});
+    for(let i=0;i<6;i++){
+      const row=document.createElement('div');
+      row.className='ws-actions';
+      row.innerHTML=`<input aria-label="Metric ${i+1} label" maxlength="32" placeholder="Label"><input aria-label="Metric ${i+1} path" maxlength="150" placeholder="Field path">`;
+      const [label,path]=row.querySelectorAll('input');
+      [label.value,path.value]=pairs[i]||['',''];
+      fields.append(row);
+    }
+    f.adapter.onchange=()=>{
+      fields.hidden=f.adapter.value!=='json';
+      form.querySelector('#ws-help').textContent=adapters[f.adapter.value][1];
+      f.title.placeholder=adapters[f.adapter.value][0];
+    };
+    f.adapter.onchange();
+    if(f.clearKey)f.clearKey.onchange=()=>{f.credential.value='';f.credential.disabled=f.clearKey.checked;};
+    form.querySelector('#ws-cancel').onclick=()=>{say('');services();};
+    if(item.id)form.querySelector('#ws-remove-service').onclick=()=>{
+      if(confirm('Remove this service and its credential? Existing shortcuts and dashboard widgets will remain.'))
+        run(()=>changeConnection({op:'remove',id:item.id}));
+    };
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const source={type:f.adapter.value,name:f.title.value.trim(),url:f.endpoint.value.trim()};
+      if(f.link.value.trim())source.link=f.link.value.trim();
+      if(source.type==='json'){
+        const entries=[...fields.querySelectorAll('.ws-actions')].map(row=>
+          [...row.querySelectorAll('input')].map(input=>input.value.trim())).filter(pair=>pair.some(Boolean));
+        source.fields=Object.fromEntries(entries);
+        if(!entries.length||entries.some(pair=>!pair.every(Boolean))||Object.keys(source.fields).length!==entries.length)
+          return say('Use a unique label and a field path for each metric.');
+      }
+      const payload={op:item.id?'edit':'add',id:item.id,source};
+      if(f.clearKey?.checked||f.credential.value)payload.credential=f.credential.value;
+      if(item.hasKey&&payload.credential===undefined&&(item.url!==source.url||item.type!==source.type))
+        return say('Re-enter or remove the credential before changing the API URL or service.');
+      run(()=>changeConnection(payload));
+    };
+    panel.scrollTop=0;
+  }
   function services() {
     const seen=new Set(state.apps.map(a=>safeUrl(a.href)));
     const apps=[];
@@ -141,14 +234,23 @@ function showWorkspace() {
         if (link && !seen.has(link)) {apps.push(app);seen.add(link);}
       }
     }
-    panel.innerHTML=`<h3>Connections</h3>
-      <p>Configure sources on the server in local/integrations.json or HOME_OPS_INTEGRATIONS. Checks run once a minute while the dashboard is open.</p>
-      ${sources().map(s=>`<div class="ws-row">${escapeHTML(s.name)}${chip(escapeHTML(s.status),s.status==='reachable'?'good':'muted')}</div>`).join('')||'<p>No sources configured.</p>'}
+    panel.innerHTML=`<div class="ws-actions"><h3>Connections</h3><button class="ws-primary" id="ws-add-service">Add service</button></div>
+      <p>Checks run every minute while the dashboard is open. Server configuration is read-only.</p>
+      ${catalog.items.map((s,i)=>{
+        const status=sources().find(row=>row.id===s.id)?.status||'loading';
+        return `<div class="ws-row"><span>${escapeHTML(s.name)}<small>${adapters[s.type][0]}</small></span>
+          ${chip(escapeHTML(status),status==='reachable'?'good':'muted')}
+          ${s.fixed?'<small>Server</small>':`<button data-edit-service="${i}">Edit</button>`}</div>`;
+      }).join('')||'<p>No services yet. Add a service to see its metrics on the overview.</p>'}
       <h3>Discovered apps</h3><p>Review the destination before adding a shortcut.</p>
       ${apps.map((a,k)=>`<div class="ws-row"><span>${escapeHTML(a.name)}<small>${escapeHTML(a.href)}</small></span>
         <button data-import="${k}">Add</button></div>`).join('')||'<p>No new links.</p>'}
       <button id="ws-refresh">Refresh list</button>`;
-    panel.querySelector('#ws-refresh').onclick=services;
+    panel.scrollTop=0;
+    panel.querySelector('#ws-add-service').disabled=catalog.items.length>=24;
+    panel.querySelector('#ws-add-service').onclick=()=>connectionForm();
+    panel.querySelectorAll('[data-edit-service]').forEach(btn=>btn.onclick=()=>connectionForm(catalog.items[btn.dataset.editService]));
+    panel.querySelector('#ws-refresh').onclick=()=>run(loadServices);
     panel.querySelectorAll('[data-import]').forEach(button=>button.onclick=()=>run(async()=>{
       if (!await confirmEdit())return say('Changes cancelled.');
       const app=apps[Number(button.dataset.import)];
@@ -166,7 +268,7 @@ function showWorkspace() {
   function backup() {
     panel.innerHTML=`<h3>Dashboard configuration</h3>
       <p>Export your shortcuts, appearance, dashboards and saved locations. Keep this file private. It contains app URLs.</p>
-      <p>Accounts, guest permissions, background files, server catalogs and integration credentials stay on the server.</p>
+      <p>Accounts, guest permissions, background files, server catalogs, services and credentials stay on the server.</p>
       <button id="ws-export" class="ws-primary">Export JSON</button>
       <h3>Restore configuration</h3><p>Use a trusted HOME OPS export. Restoring replaces the shared configuration for every device. The previous version is kept for undo.</p>
       <input id="ws-file" aria-label="Backup file" type="file" accept=".json,application/json">
@@ -201,7 +303,7 @@ function showWorkspace() {
     say('');
     tabs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
     if (i===0) boardForm(selectedBoard);
-    if (i===1) services();
+    if (i===1) {panel.replaceChildren();run(loadServices);}
     if (i===2) backup();
     panel.scrollTop=0;
   }

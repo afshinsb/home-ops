@@ -18,7 +18,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
-VERSION = "1.5.1"
+VERSION = "1.5.2"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -283,7 +283,7 @@ def serve(args):
     try:
         sources = [] if args.demo else (read_file(source_file) if source_file.exists()
                                         else json.loads(os.getenv('HOME_OPS_INTEGRATIONS') or '[]'))
-        integrations = Integrations(sources)
+        integrations = Integrations(sources, profile.file.parent / "connections.json" if profile and not args.demo else None)
     except (ValueError, KeyError, TypeError, RecursionError):
         raise SystemExit('Check the server integration configuration against docs/integrations.md') from None
     options['workspace'] = bool(profile and not args.demo)
@@ -362,6 +362,13 @@ def serve(args):
                     return self.send_json(result)
                 if not profile or (access and not access.signed_in(self.session())):
                     return self.send_error(401)
+                if options['workspace'] and self.path == '/api/connections' and kind == 'connections':
+                    change = read_change(self)
+                    if not access.can_edit(self.session()):
+                        return self.send_error(428)
+                    if not integrations.change(change):
+                        return self.send_error(409)
+                    return self.send_json({'ok': True})
                 if options['workspace'] and self.path in ('/api/restore','/api/undo') and kind=='backup':
                     document = read_change(self, 768*1024)
                     if not access.can_edit(self.session()):
@@ -409,6 +416,8 @@ def serve(args):
                 return self.send_error(401)
             if path == '/custom.js':
                 return self.reply(bundle, 'text/javascript; charset=utf-8')
+            if options['workspace'] and path == '/api/connections' and self.headers.get('X-Home-Ops') == 'connections':
+                return self.send_json(integrations.catalog())
             if path == '/api/catalog':
                 return self.send_json(config)
             if path == '/api/telemetry':

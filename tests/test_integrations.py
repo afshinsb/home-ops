@@ -80,3 +80,55 @@ class ConnectorTest(unittest.TestCase):
             self.assertEqual(profile.export(),export)
             self.assertIsNone(profile.update(dict(section='boards',value={'items':[]},revision=1)))
             self.assertEqual(Profile(Path(root),None).export(),export)
+
+
+class ServiceManagerTest(unittest.TestCase):
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.store = Path(directory.name) / 'connections.json'
+        self.source = dict(name='Library', type='jellyfin', url='https://example.org')
+        self.manager = Integrations([], self.store)
+
+    def save(self, op, **data):
+        return self.manager.change(dict(op=op, revision=self.manager.revision, **data))
+
+    def test_restart_and_remove(self):
+        self.save('add', source=self.source, credential='sample-key')
+        self.manager = Integrations([], self.store)
+        item, = self.manager.catalog()['items']
+        self.assertTrue(item['hasKey'])
+        self.assertNotIn('sample-key', json.dumps(item))
+        self.save('edit', id=item['id'], source=dict(self.source, name='Movies'))
+        self.assertEqual(self.manager.sources[item['id']]['credential'], 'sample-key')
+        self.save('remove', id=item['id'])
+        self.assertEqual(Integrations([], self.store).catalog()['items'], [])
+
+    def test_no_key_reuse_or_unprotected_transport(self):
+        self.save('add', source=self.source, credential='sample-key')
+        key, = self.manager.sources
+        for changes in [dict(type='plex'), dict(url='https://media.example.org')]:
+            with self.assertRaises(ValueError):
+                self.save('edit', id=key, source=dict(self.source, **changes))
+        with self.assertRaises(ValueError):
+            self.save('add', source=dict(self.source, url='http://example.org'), credential='sample-key')
+        self.save('edit', id=key, source=self.source, credential='')
+        self.assertFalse(self.manager.catalog()['items'][0]['hasKey'])
+
+    def test_read_only_and_conflicts(self):
+        self.manager = Integrations([dict(self.source,id='fixed')],self.store)
+        with self.assertRaises(ValueError):
+            self.save('remove', id='fixed')
+        revision = self.manager.revision
+        self.save('add', source=self.source)
+        self.assertFalse(self.manager.change(dict(revision=revision,op='add',source=self.source)))
+        self.assertEqual(len(self.manager.sources),2)
+
+    def test_ignore_stale_poll(self):
+        self.save('add', source=self.source)
+        key, = self.manager.sources
+        old = self.manager.sources[key]
+        self.save('edit',id=key,source=dict(self.source,name='Cinema'))
+        with patch('src.integrations.request',return_value=[]):
+            self.manager._poll(key,old)
+        self.assertNotIn(key,self.manager.results)

@@ -411,7 +411,7 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 
 #home-ops .ho-segment button[aria-pressed=true]{color:var(--aqua)}
 #home-ops .ho-app-icon{position:relative}
-#home-ops .ho-app-icon .lamp{position:absolute;bottom:-1px;right:-1px;width:8px;height:8px;box-shadow:0 0 0 1.6px var(--bg);z-index:1}
+#home-ops .ho-app-icon .lamp{position:absolute;bottom:-1px;right:-1px;width:7px;height:7px;box-shadow:none;z-index:1}
 #home-ops .ho-app-icon .lamp:hover{transform:scale(1.24)}
 #home-ops .dot-settings{display:flex;align-items:center;flex-wrap:wrap;border:0;border-bottom:1px solid var(--edge-soft);margin:12px 0 0;padding:6px 0 12px;gap:10px 15px}
 #home-ops .dot-settings legend{font-size:12px;font-weight:600;padding:0}

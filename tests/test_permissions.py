@@ -66,6 +66,8 @@ class PermissionTest(unittest.TestCase):
             self.request('/api/background', 401, {}, 'photo')
             self.request('/api/restore', 401, {}, 'backup')
             self.request('/api/undo', 401, {}, 'backup')
+            self.request('/api/connections',401,kind='connections')
+            self.request('/api/connections',401,{},'connections')
             for op in ('edit','details','share','preview','password','revoke','revoke-one','devices','check'):
                 self.request('/api/access/'+op, 401, {})
         private()
@@ -74,6 +76,13 @@ class PermissionTest(unittest.TestCase):
         self.request('/api/access/pair',403,claim,origin='https://example.org')
         self.request('/api/access/pair',200,claim)
         owner = self.cookie
+        catalog = json.loads(self.request('/api/connections',200,kind='connections'))
+        example = dict(name='Movies',url='https://example.org',type='jellyfin')
+        add = dict(op='add',source=example,revision=catalog['revision'],credential='sample-key')
+        self.request('/api/connections',200,add,'connections')
+        self.request('/api/connections',409,add,'connections')
+        self.assertNotIn(b'sample-key',self.request('/api/connections',200,kind='connections'))
+        self.assertNotIn(b'sample-key',self.request('/api/export',200,kind='backup'))
         self.request('/custom.js',200)
         self.request('/api/telemetry',200)
         self.request('/api/profile',200,kind='profile')

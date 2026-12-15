@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5.2
+
+- App icons use smaller status dots without outlines.
+- Open **All apps → Workspace → Services** to add, edit or remove nine service types and custom JSON metrics. Changes apply without a restart. File and environment sources remain read-only.
+- UI credentials are stored unencrypted in the private profile directory. Protect the volume and its backups. Dashboard exports omit connections and keys.
+- Compose can pull a versioned multi-platform image from GitHub Container Registry. For an offline archive set `HOME_OPS_IMAGE=home-ops:1.5.2` after loading it.
+
 ## v1.5.1
 
 - Search Settings in a desktop sidebar or a grouped mobile list. About shows the installed version and the latest release after a check.

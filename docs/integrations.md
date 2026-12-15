@@ -4,6 +4,17 @@ The installer and Python `--setup` enable **All apps → Workspace**. A classic 
 
 ## Add your first service
 
+In v1.5.2 or later, open **All apps → Workspace → Services → Add service** as the administrator.
+
+1. Choose a connector and name it. Enter a base URL the dashboard server can reach. For custom JSON, enter the full endpoint and add up to six label and field path pairs.
+2. Optionally enter a browser shortcut and a restricted credential. Use HTTPS with credentials. Only local loopback accepts credentials over HTTP.
+3. Choose **Save service**, then **Refresh list** after a few seconds. Review a discovered link before adding it to the launcher.
+4. Select **Edit** to rename or remove a service. Leave an existing key blank to keep it. Changing the endpoint or connector requires replacing or removing the key. Removing a connection leaves shortcuts and widgets in place.
+
+**Protect your profile volume.** Browser-entered credentials are stored in plaintext in `local-studio/connections.json` inside the profile directory. Only use the manager on a trusted local installation. Browser responses and dashboard exports exclude saved keys. Back up this directory separately and protect its contents like passwords. If you prefer environment credentials, use the server-managed method below. Those sources are read-only in Workspace.
+
+## Server-managed sources
+
 Use [the example list](../examples/integrations.sample.json) as a reference. Start with a single source you manage. For Python, save the list in `local/integrations.json` next to the optional catalog. For Docker, the installer accepts the JSON array through the `HOME_OPS_INTEGRATIONS` environment variable. You can also mount a file with a separate Compose override such as `compose.services.yaml`:
 
 ```yaml

@@ -44,3 +44,12 @@
 #home-ops .ws-widget :is(span,p){white-space:pre-wrap;color:var(--muted);margin:0}
 #home-ops .ws-widget b{font-weight:600;font-variant-numeric:tabular-nums}
 @media(max-width:480px){#home-ops #ws-panel{padding:12px;font-size:11px}}
+#home-ops #ws-panel #ws-fields{display:grid;gap:6px}
+#home-ops #ws-panel .ws-inline{display:flex;align-items:center;gap:8px}
+#home-ops #ws-panel .ws-row>span:first-child{flex:1;min-width:0}
+#home-ops #ws-panel button:disabled{opacity:.5;cursor:default}
+#home-ops #ws-panel #ws-remove-service{color:var(--bad)}
+@media(max-width:400px){
+  #home-ops #ws-panel nav button{padding-inline:1px;font-size:12px}
+  #home-ops #ws-panel nav{gap:1px}
+}
