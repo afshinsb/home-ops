@@ -1,5 +1,9 @@
 # Private inputs and local state
 /local/
+owner.json
+pair.json
+profile.json
+wallpaper.bin
 .env*
 *.log
 *.pem

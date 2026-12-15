@@ -16,7 +16,7 @@ function setupWizard(root) {
     <div class="setup-brand"><span class="about-mark"></span>HOME OPS <small>1 / 2</small></div>
     <h2 id="setup-title">Make it yours</h2>
     <section>
-      <p>Everyone using this installation shares one dashboard and can edit it. Keep access private.</p>
+      <p>Your layout follows you across signed-in devices. Only apps you choose to share appear for guests.</p>
       <fieldset><legend>Theme</legend>${choices('theme',[['dark','Dark'],['light','Light'],['paper','Paper']],state.theme)}</fieldset>
       <fieldset><legend>Launcher</legend>${choices('launcher',layouts,state.layout)}</fieldset>
       <div class="layout-actions"><button type="button" class="layout-primary" id="setup-next">Continue</button></div>

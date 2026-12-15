@@ -28,7 +28,7 @@ function appArtwork(app, shape = state.shape) {
   return `<span class="adaptive" data-mask="${shape}" data-brand="symbol" style="--hue:${hue}" aria-hidden="true">${icon(mark,22)}</span>`;
 }
 
-const saved = profile.preferences?.value ?? preferences();
+const saved = profile.preferences?.value ?? (options.setup ? {} : preferences());
 const accents = {
   Lemon:'#f4ea80', Gold:'#ffc541', Honey:'#edbd82', Tangerine:'#ff944d', Coral:'#ff9989', Poppy:'#ff6868', Raspberry:'#fb6496',
   Rose:'#f3a1c8', Orchid:'#ef89ed', Lilac:'#e2c5ff', Iris:'#bba6ff', Violet:'#a17bff', Periwinkle:'#869eff', Sky:'#89caff',
@@ -828,7 +828,7 @@ async function loadPhoto(shuffle = false) {
   photoControls();
   try {
     let cache;
-    try { cache = await window.caches.open(photoCache); } catch {}
+    try { if (!options.protected || !options.shared) cache = await window.caches.open(photoCache); } catch {}
     let preferred='';
     if (!options.shared && !shuffle) {
       try {
@@ -871,7 +871,7 @@ async function loadPhoto(shuffle = false) {
       } catch {}
     }
     try {
-      await cache.put(photoKey, new Response(stored.body, {headers:{
+      await cache?.put(photoKey, new Response(stored.body, {headers:{
         'Content-Type':stored.headers.get('Content-Type'),'X-Photo-Id':displayedPhoto,'X-Photo-Day':String(today)}}));
     } catch { if (!options.shared && !remembered) photoMessage = 'Photo storage unavailable. This photo is temporary.'; }
   } catch {
@@ -1071,7 +1071,7 @@ async function checkRelease(dialog, manual=false) {
 }
 
 function dialogTitle(title, mark, tabs = '') {
-  return `<div class="ho-dialog-head"><div><span class="ho-panel-icon">${icon(mark, 20)}</span><h2 id="ho-dialog-title">${title}</h2>${tabs ? aboutButton() : ''}</div>${tabs}${buttonIcon('close', 'close', 'Close', 19)}</div>`;
+  return `<div class="ho-dialog-head"><div><span class="ho-panel-icon">${icon(mark, 20)}</span><h2 id="ho-dialog-title">${title}</h2>${tabs ? aboutButton() + (options.protected ? '<button type="button" class="ho-about-button" aria-label="Administration" title="Administration" data-action="admin" aria-haspopup="dialog">'+icon('shield',16)+'</button>' : '') : ''}</div>${tabs}${buttonIcon('close', 'close', 'Close', 19)}</div>`;
 }
 
 function choices(key, options) {
@@ -1566,6 +1566,7 @@ function click(event) {
       state.paletteIndex = 0;
       openDialog(action);
       break;
+    case 'admin': openAdmin(); break;
     case 'about': showAbout(); break;
     case 'check-now': checkRelease(document.getElementById('ho-about'),true); break;
     case 'about-close': document.getElementById('ho-about').close(); break;
@@ -1622,7 +1623,7 @@ function click(event) {
 }
 
 function keydown(event) {
-  if (document.getElementById('ho-about')?.open || document.getElementById('ho-setup')?.open) return;
+  if (document.querySelector('#ac-confirm[open],#ac-admin[open],#ho-about[open],#ho-setup[open]')) return;
   const navItem=event.target.closest?.('.section-sheet a');
   if(navItem){
     const links=[...navItem.parentNode.children], i=links.indexOf(navItem), n=links.length;
@@ -1858,6 +1859,7 @@ function mount() {
   window.addEventListener('resize', () => {
     if (state.modal === 'settings') scheduleIconPreview();
   });
+  installAccess(root);
   appEditor.install(root);
   root.addEventListener('click', click);
   root.addEventListener('input', event => {

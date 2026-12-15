@@ -45,11 +45,12 @@ jobs:
           curl -fsS http://127.0.0.1:8080/api/telemetry | python3 -c 'import json,sys; assert json.load(sys.stdin)["hosts"]'
       - name: Check the read-only local catalog
         run: |
-          mkdir local
+          mkdir -p local/access
           cp examples/starter.json local/catalog.json
           export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
           docker compose -f compose.yaml -f compose.local.yaml up -d --wait --wait-timeout 90
-          curl -fsS http://127.0.0.1:8080/api/catalog | python3 -c 'import json,sys; assert json.load(sys.stdin)["hosts"][0]["id"]=="local"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/catalog)" = 401
+          docker compose -f compose.yaml -f compose.local.yaml exec -T dashboard python - classic < scripts/docker_access.py
       - name: Verify the persistent installation and prepare the native image
         run: |
           image=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q dashboard)")
@@ -57,11 +58,9 @@ jobs:
           version=$(python3 -c 'from server import VERSION; print(VERSION)')
           docker tag "$image" "home-ops:$version"
           docker compose -f compose.install.yaml up -d --wait --wait-timeout 90
-          curl -fsS -H 'X-Home-Ops: profile' -H 'Origin: http://127.0.0.1:8080' \
-            -H 'Content-Type: application/json' -d '{"section":"preferences","revision":0,"value":{"theme":"paper"}}' \
-            http://127.0.0.1:8080/api/profile
+          docker compose -f compose.install.yaml exec -T dashboard python - setup < scripts/docker_access.py
           docker compose -f compose.install.yaml up -d --force-recreate --wait --wait-timeout 90
-          curl -fsS -H 'X-Home-Ops: profile' http://127.0.0.1:8080/api/profile | python3 -c 'import json,sys; assert json.load(sys.stdin)["preferences"]["value"]["theme"]=="paper"'
+          docker compose -f compose.install.yaml exec -T dashboard python - restart < scripts/docker_access.py
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             name="home-ops-$version-linux-$(dpkg --print-architecture).tar.gz"
             docker save "home-ops:$version" | gzip -1 > "$name"

@@ -38,6 +38,7 @@ class StartupTest(unittest.TestCase):
             with self.assertRaises(HTTPError) as error:
                 client.open(base+'/local/catalog.json', timeout=3)
             self.assertEqual(error.exception.code, 404)
+            error.exception.close()
         finally:
             proc.terminate()
             proc.wait(timeout=10)

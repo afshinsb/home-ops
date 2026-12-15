@@ -2,6 +2,45 @@
 
 [Back to the overview](../README.md) · [Starter catalog](../examples/starter.json) · [Complete example snapshot](../examples/telemetry.json)
 
+## Administration
+
+HOME OPS has one administrator per installation. On first launch or an upgrade from v1.3, the private dashboard stays locked until you create that account. Keep terminal access to the server. The standalone fictional demo has no admin controls.
+
+### Create the administrator
+
+Start the dashboard. In a second interactive terminal, run the matching command from your installation directory.
+
+| Installation | One-time setup |
+|---|---|
+| Prebuilt Docker installer | `docker compose -f compose.install.yaml exec dashboard python server.py --pair` |
+| Local catalog Compose files | `docker compose -f compose.yaml -f compose.local.yaml exec dashboard python server.py --pair` |
+| Python | `python3 server.py --pair` |
+| Windows Python | `py -3 server.py --pair` |
+
+Enter the code directly in [HOME OPS](http://127.0.0.1:8080/) and choose a unique password of 15 to 256 characters. The code expires in ten minutes. Generating a new code replaces the old one. Keep the code private. The server stores a salted scrypt password hash. On a new installation, continue to the launcher wizard.
+
+### Guest permissions
+
+In **Settings**, choose the shield beside the info icon, then **Guests**. Search appears when you have more than six eligible shortcuts. Choose a permission for each app and select **Save access**. Confirm your password to expand access.
+
+| Permission | Visible without signing in |
+|---|---|
+| Private | Nothing for this app |
+| Link only | App name and exact destination |
+| Link + status | Name, destination and a basic availability indicator |
+
+Shared links appear on a separate guest page. Guests have no edit controls or access to the private catalog, profile, reports or raw telemetry. Choose **Admin sign in** to return to your dashboard. Select **Make all private**, then **Save access** to stop sharing. Open guest pages check for changes every ten seconds.
+
+Share only destinations safe for anyone who can reach this instance. Changing a name or URL prevents the existing permission from matching. Links containing credentials, queries or fragments are excluded. A path can also contain secrets, so review the entire address. Revoking a link cannot erase a previously seen URL. Secure each destination independently. In browser-only mode the server knows the original catalog links. Use the shared installer to control guest access to saved shortcuts.
+
+### Sessions and recovery
+
+**Security** changes your password and ends other sessions. **Sessions** shows when you signed in and lets you end other sessions or sign out here. Up to eight sessions can be active. Server restarts end all sessions. Idle sessions expire after 30 minutes and all sessions expire after 12 hours. App edits require recent password confirmation. After 15 minutes you may be prompted again before entering the editor or saving. Five unsuccessful attempts in a minute temporarily pause password checks across this single account.
+
+If you lose the password, run the pairing command above with `--recover` in place of `--pair`. Select **Forgot password?** on the sign-in page. Completing recovery signs everyone out and clears guest permissions. Your apps and preferences remain intact.
+
+The Docker installer keeps access data in `/data/access` inside the persistent volume. Python uses `local/access`. If you override `--access-dir`, use the same private directory for setup, recovery and the server. Use one server per access directory. Protect backups and exclude this directory from source control. Restoring old account data also restores its password hash and permissions. Older versions lack the access controls, so keep a rollback isolated.
+
 ## Persistent installation
 
 Use the prebuilt image and Compose file from the [installation guide](../README.md#install-home-ops). Verify the image against its SHA-256 checksum before loading. The wizard appears on a new, empty workspace. Choose a theme and launcher style, then add a shortcut or select **Skip app**. Use **All apps → Edit apps** to make changes.
@@ -14,7 +53,7 @@ Python setup stores the profile under `local/profiles`. Copy the directory with 
 
 ## Automatic health checks
 
-Approve up to 32 exact HTTP or HTTPS links in `HOME_OPS_HEALTH_URLS`. Use addresses reachable from the dashboard server. In Docker, localhost means the container. Omit credentials, query parameters and fragments. The list is visible to dashboard users. Only approve endpoints safe to read repeatedly.
+Approve up to 32 exact HTTP or HTTPS links in `HOME_OPS_HEALTH_URLS`. Use addresses reachable from the dashboard server. In Docker, localhost means the container. Omit credentials, query parameters and fragments. The list is visible to the administrator. Only approve endpoints safe to read repeatedly.
 
 For the installer, put a line like this in a local `.env` beside the Compose file and run `docker compose -f compose.install.yaml up -d` from that directory.
 
@@ -52,7 +91,7 @@ Start with the [starter file](../examples/starter.json) in `local/catalog.json`.
 
 ## Launcher editor
 
-The lock prevents accidental moves. Anyone using this browser profile can unlock the layout. On Overview or Applications, choose **All apps → Edit apps**. You can also hold a shortcut for half a second or right-click it and choose **Edit apps**. While unlocked, tap a category name to rename it or choose a new symbol. Use Position to reorder an item without dragging. Removing a category transfers its apps to the first remaining category. At least one category stays available.
+The lock prevents accidental moves. The signed-in administrator can unlock the layout. On Overview or Applications, choose **All apps → Edit apps**. You can also hold a shortcut for half a second or right-click it and choose **Edit apps**. While unlocked, tap a category name to rename it or choose a new symbol. Use Position to reorder an item without dragging. Removing a category transfers its apps to the first remaining category. At least one category stays available.
 
 Choose **Done** before switching pages. Cancel, Escape outside a dialog, changing sections or reloading discards unsaved edits. In browser-only mode, clearing site data removes custom shortcuts. Keep credentials and signed URLs out of the editor.
 
@@ -119,13 +158,13 @@ python3 server.py --weather --photos
 
 ## About and updates
 
-Open Settings and select the small info icon beside its title. About shows the version, creator credit and a link to GitHub releases. Select **Check now** to compare the installed version with GitHub and see the check time. This bypasses the automatic cache. Manual checks within 15 seconds share a result. Start the server with `--updates` to also compare versions when About opens. The server requests the latest stable tag from GitHub, caches a successful response for 15 minutes and never installs updates. Without this flag, the link is available without an automatic request.
+Open Settings and select the small info icon beside its title. About shows the version, creator credit and a link to GitHub releases. Select **Check now** to compare the installed version with GitHub and see the check time. This bypasses the automatic cache. Manual checks within 15 seconds share a result. Start the server with `--updates` to also compare versions when About opens. The server requests the latest stable tag from GitHub, caches a successful response for two minutes and never installs updates. Without this flag, the link is available without an automatic request.
 
 ## Shared profile
 
 For an installation used by one person across browsers, run `python3 server.py --profile-dir local/profiles` with your local catalog. Add `--demo` to test with sample data. Start in the browser that already has your preferred layout. The first saved copy of each section initializes the profile. A browser with no saved choices leaves that section alone.
 
-The profile shares theme, spacing, icon choices, launcher groups and order, shortcuts, saved weather locations and wallpaper. Other visible tabs check every ten seconds and on return. Finish editing or close the settings dialog to receive updates. If another browser saved the same section first, reload before editing again. The lock prevents accidental edits. **Everyone who can access this instance can read and edit the shared profile.** Keep it private. The server still listens on loopback by default. A second device can use an SSH local forward to the same loopback port.
+The profile shares theme, spacing, icon choices, launcher groups and order, shortcuts, saved weather locations and wallpaper. Other visible tabs check every ten seconds and on return. Finish editing or close the settings dialog to receive updates. If another browser saved the same section first, reload before editing again. The lock prevents accidental edits. Only signed-in administrators can read and change the shared profile. The server still listens on loopback by default. A second device can use an SSH local forward to the same loopback port.
 
 The server stores `profile.json` and `wallpaper.bin` in separate subdirectories for demo and local workspaces and for studio and online backgrounds. Keep the directory outside version control. Docker users should bind a separate writable profile directory owned by the container user and pass its container path to `--profile-dir`. Keep the catalog mount read-only.
 
@@ -133,7 +172,7 @@ Daily rotates once per UTC day in shared mode. Fixed keeps the current image unt
 
 ## Privacy
 
-Keep this unauthenticated server bound to loopback. Other users or programs on the same machine may be able to read its API. Do not publish it directly to the internet.
+Keep this server on loopback. Use a trusted machine and browser profile. The local HTTP listener has no TLS. Cookies are scoped by host and can reach services on other ports on that host. Avoid running untrusted local services. Do not publish the dashboard directly to the internet.
 
 The dashboard reads trusted input files. Nested data can reach the browser even if a field is hidden in the interface. Exclude credentials, signed links, tokens, command lines, private addresses and raw logs. Keep private files in `local/`. Git ignores that folder by default, which does not protect files you force-add or previously committed.
 
@@ -148,13 +187,13 @@ From the extracted release folder, run `docker compose up --build -d`. Open [the
 Run these commands as your normal user. Edit the copied catalog to replace the example app.
 
 ```sh
-mkdir -p local
+mkdir -p local/access
 cp -n examples/starter.json local/catalog.json
 export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
 docker compose -f compose.yaml -f compose.local.yaml up --build -d
 ```
 
-The second file turns off demo mode, uses your numeric user and group IDs, and mounts the local folder read-only. Restart the dashboard after editing the catalog. Run `python3 collect.py` on the **Linux host** in a separate terminal for host readings. No Docker socket or privileged container is needed.
+The second file turns off demo mode, uses your numeric user and group IDs, and mounts the catalog folder read-only and gives the administrator store its own writable mount. Follow the [pairing steps](#administration) after starting the container. Restart the dashboard after editing the catalog. Run `python3 collect.py` on the **Linux host** in a separate terminal for host readings. No Docker socket or privileged container is needed.
 
 For a custom feed on Docker Desktop, set `LOCAL_UID` and `LOCAL_GID` to numeric IDs with read access to the mounted files, or use the native Python launcher. The bundled collector cannot read macOS or Windows host metrics.
 
@@ -162,4 +201,4 @@ Inside Docker the server listens on all container interfaces. Compose publishes 
 
 ### Verify the download
 
-Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.3.0.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
+Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.4.0.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.

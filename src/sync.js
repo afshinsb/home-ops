@@ -25,10 +25,14 @@ async function fetchProfile() {
   if (!response.ok) throw Error('Profile unavailable');
   return response.json();
 }
-async function writeSection(section, value, seed=false) {
+async function writeSection(section, value, seed=false, retry=true) {
   const revision = profile[section]?.revision || 0;
   const response = await fetch('/api/profile',{method:'POST',headers:profileHeaders,
     body:JSON.stringify({section,value,revision}),keepalive:true,signal:AbortSignal.timeout(7000)});
+  if (response.status===428 && retry && section==='launcher' && !seed) {
+    if (!await confirmEdit()) throw Error('Confirm your password to save.');
+    return writeSection(section,value,seed,false);
+  }
   if (response.status===409) {
     const latest = await getProfile();
     if (seed) { profile[section]=latest[section]; return; }

@@ -261,7 +261,12 @@ const appEditor = (() => {
     if (scroll) d.frame=requestAnimationFrame(track);
   }
 
-  function unlock() {
+  async function unlock() {
+    if (options.protected) {
+      try {
+        if (!await confirmEdit()) return;
+      } catch { announce('Could not confirm access. Please try again.'); return; }
+    }
     if (draft || state.loading || state.modal || !document.getElementById('scope')) return;
     state.filter='all';
     draft=structuredClone(savedLayout);
@@ -340,7 +345,7 @@ const appEditor = (() => {
     });
     root.addEventListener('click',action);
     root.addEventListener('change',e=>{
-      if(e.target.matches('.layout-form select')) e.target.form.elements.position.value='';
+      if(e.target.matches('.layout-form[data-kind] select')) e.target.form.elements.position.value='';
     });
     root.addEventListener('pointerdown',e=>{
       suppressClick=false;

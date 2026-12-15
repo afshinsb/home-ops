@@ -1,5 +1,8 @@
 """Local dashboard. No static directory or arbitrary file routes."""
 import argparse
+from http.cookies import SimpleCookie, CookieError
+import sys
+from src.access import Access, Denied, shareable
 import os
 from src.health import HealthChecks
 from src.profile_store import Profile, read_change, same_origin, photo_request
@@ -14,7 +17,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -45,7 +48,7 @@ def release_status(force=False):
             result = latest_release()
         except (ValueError, OSError, HTTPException):
             result = {'unavailable': True}
-        ttl = 60 if result.get('unavailable') else 900
+        ttl = 60 if result.get('unavailable') else 120
         result['checkedAt'] = datetime.now(timezone.utc).isoformat()
         _release_cache = monotonic() + ttl, dict(result, retryAt=monotonic()+15 if force else 0)
         return result
@@ -260,6 +263,7 @@ def serve(args):
     config = {'hosts': [], 'groups': []} if args.setup and not path.exists() else catalog(path)
     if args.setup and not args.profile_dir:
         args.profile_dir = folder/'profiles'
+    access = Access(args.access_dir) if not args.demo or args.profile_dir else None
     profile = None
     if args.profile_dir:
         def provider(previous, preferred):
@@ -273,9 +277,26 @@ def serve(args):
     checks = HealthChecks('' if args.demo else os.getenv('HOME_OPS_HEALTH_URLS', ''))
     options = dict(setup=args.setup, healthUrls=list(checks.urls), updates=args.updates, shared=bool(profile), version=VERSION, demo=args.demo, weather=args.weather, photos=args.photos)
     src = ROOT/'src'
-    scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps((src/'styles.css').read_text(encoding='utf-8'))+';']
+    options['protected'] = bool(access)
+    auth_js = 'const accessStyles=' + json.dumps((src/'access.css').read_text(encoding='utf-8')) + ';\n' + (src/'access.js').read_text(encoding='utf-8')
+    scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps((src/'styles.css').read_text(encoding='utf-8'))+';', auth_js]
     scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','sync.js','weather.js','editor.js','setup.js','dashboard.js')]
     bundle = ("(async () => {\n'use strict';\n"+'\n'.join(scripts)+'\n})();').encode()
+    entry = ("(() => {\n'use strict';\n" + auth_js +
+             '\nentryPage();})();').encode()
+
+    def layout():
+        return profile.read().get('launcher', {}).get('value', {}) if profile else {}
+
+    def available():
+        return shareable(config, layout())
+
+    def readings():
+        data = snapshot(folder/'telemetry.json', args.demo)
+        if checks.urls:
+            checks.merge(data, config, layout())
+        return data
+
     ports = {args.port}
     if args.container:
         ports.add(int(os.getenv('HOME_OPS_PORT', args.port)))
@@ -285,9 +306,27 @@ def serve(args):
         def log_message(self, *args):
             pass  # Never log city queries or request paths.
 
+        def session(self):
+            cookies = SimpleCookie()
+            try:
+                cookies.load(self.headers.get('Cookie', ''))
+            except CookieError:
+                return ''
+            item = cookies.get('ho_session_' + str(args.port))
+            return item.value if item and re.fullmatch('[A-Za-z0-9_-]{43}', item.value) else ''
+
         def reply(self, body, mime, photo=None, status=200):
             self.send_response(status)
             self.send_header('Content-Type', mime)
+            self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
+            self.send_header('X-Frame-Options', 'DENY')
+            if getattr(self, 'new_token', None) is not None:
+                cookie = f'ho_session_{args.port}={self.new_token}; Path=/; HttpOnly; SameSite=Strict'
+                if not self.new_token:
+                    cookie += '; Max-Age=0'
+                if self.headers.get('Origin', '').startswith('https://'):
+                    cookie += '; Secure'
+                self.send_header('Set-Cookie', cookie)
             self.send_header('Content-Length', str(len(body)))
             self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
             self.send_header('Referrer-Policy', 'no-referrer')
@@ -302,18 +341,29 @@ def serve(args):
             self.reply(json.dumps(data, allow_nan=False).encode(), 'application/json')
 
         def do_POST(self):
-            if not profile or self.headers.get('Host') not in allowed or not same_origin(self):
+            if self.headers.get('Host') not in allowed or not same_origin(self):
                 return self.send_error(403)
             kind = self.headers.get('X-Home-Ops')
             try:
+                if access and self.path.startswith('/api/access/') and kind == 'access':
+                    result, self.new_token = access.action(self.path[12:], read_change(self),
+                                                           self.session(), available)
+                    return self.send_json(result)
+                if not profile or (access and not access.signed_in(self.session())):
+                    return self.send_error(401)
                 if self.path == '/api/profile' and kind == 'profile':
-                    result = profile.update(read_change(self))
+                    change = read_change(self)
+                    if access and isinstance(change, dict) and change.get('section') == 'launcher' and not access.can_edit(self.session()):
+                        return self.send_error(428)
+                    result = profile.update(change)
                     if result is None:
                         return self.send_error(409)
                     return self.send_json(result)
                 if self.path == '/api/background' and kind == 'photo':
                     key, body = profile.background(*photo_request(self))
                     return self.reply(body, 'image/jpeg' if args.photos else 'image/svg+xml', key)
+            except Denied as error:
+                return self.send_error(error.status)
             except (TypeError, ValueError, KeyError, RecursionError):
                 return self.send_error(400)
             except (OSError, HTTPException):
@@ -325,21 +375,27 @@ def serve(args):
                 return self.send_error(403)
             path, _, query = self.path.partition('?')
             if path == '/':
-                return self.reply(PAGE, 'text/html; charset=utf-8')
-            if path == '/custom.js':
-                return self.reply(bundle, 'text/javascript; charset=utf-8')
+                page = PAGE.replace(b'/custom.js', b'/entry.js') if access and not access.signed_in(self.session()) else PAGE
+                return self.reply(page, 'text/html; charset=utf-8')
+            if self.headers.get('Sec-Fetch-Site', 'none') not in ('same-origin', 'none'):
+                return self.send_error(403)
+            if access and path == '/entry.js':
+                return self.reply(entry, 'text/javascript; charset=utf-8')
+            if access and path == '/api/guest':
+                return self.send_json(dict(paired=bool(access.owner), container=args.container, classic=not args.setup,
+                                           apps=access.guest(available, readings)))
             if path == '/mark.svg':
                 color = parse_qs(query).get('accent',[''])[0]
                 mark = MARK.replace(b'edbd82',color.encode()) if re.fullmatch('[a-fA-F0-9]{6}',color) else MARK
                 return self.reply(mark, 'image/svg+xml')
+            if access and not access.signed_in(self.session()):
+                return self.send_error(401)
+            if path == '/custom.js':
+                return self.reply(bundle, 'text/javascript; charset=utf-8')
             if path == '/api/catalog':
                 return self.send_json(config)
             if path == '/api/telemetry':
-                data = snapshot(folder/'telemetry.json',args.demo)
-                if checks.urls:
-                    launcher = profile.read().get('launcher', {}).get('value', {}) if profile else {}
-                    checks.merge(data, config, launcher)
-                return self.send_json(data)
+                return self.send_json(readings())
             kind = self.headers.get('X-Home-Ops')
             if path == '/api/release' and kind == 'release-now' and not query:
                 return self.send_json(release_status(force=True))
@@ -376,6 +432,11 @@ def serve(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--access-dir', type=Path, default=Path(os.getenv('HOME_OPS_ACCESS_DIR', ROOT/'local'/'access')),
+                        help='Persistent private admin directory')
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument('--pair', action='store_true', help='Create a one-time admin setup code')
+    operation.add_argument('--recover', action='store_true', help='Create an admin recovery code')
     parser.add_argument('--profile-dir', type=Path,
                         help='Share settings and wallpaper across all clients of this trusted instance')
     parser.add_argument('--port',type=int,default=8080)
@@ -388,7 +449,17 @@ if __name__ == '__main__':
     parser.add_argument('--photos',action='store_true',help='Allow remote backgrounds from Picsum')
     parser.add_argument('--weather',action='store_true',help='Enable city search and forecasts from Open-Meteo')
     try:
-        serve(parser.parse_args())
+        args = parser.parse_args()
+        if args.pair or args.recover:
+            if not sys.stdout.isatty():
+                parser.error('Use an interactive terminal for pairing.')
+            try:
+                code = Access(args.access_dir).issue(args.recover)
+            except ValueError as exc:
+                parser.error(str(exc))
+            print('Private one-time code (expires in 10 minutes):', code)
+        else:
+            serve(args)
     except FileNotFoundError:
         parser.error('Create local/catalog.json first or run with --demo')
     except KeyboardInterrupt:

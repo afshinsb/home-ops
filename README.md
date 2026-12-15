@@ -18,18 +18,44 @@
 
 ## Install HOME OPS
 
-Download **compose.install.yaml** and a prebuilt image from [v1.3.0](https://github.com/afshinsb/home-ops/releases/tag/v1.3.0). Choose **amd64** for Intel or AMD and **arm64** for Apple Silicon or a 64-bit Raspberry Pi. Docker Desktop should use Linux containers.
+Download **compose.install.yaml** and a prebuilt image from [v1.4.0](https://github.com/afshinsb/home-ops/releases/tag/v1.4.0). Choose **amd64** for Intel or AMD and **arm64** for Apple Silicon or a 64-bit Raspberry Pi. Docker Desktop should use Linux containers.
 
 ```sh
-docker load -i home-ops-1.3.0-linux-amd64.tar.gz
+docker load -i home-ops-1.4.0-linux-amd64.tar.gz
 docker compose -f compose.install.yaml up -d
+docker compose -f compose.install.yaml exec dashboard python server.py --pair
 ```
 
-Use the arm64 filename on ARM. Open [HOME OPS](http://127.0.0.1:8080/), choose your theme and layout, and add your first app. The volume `home-ops-profile` keeps settings, apps and wallpaper across container replacements. Everyone with access can edit this instance. Keep the loopback binding.
+Use the arm64 filename on ARM. Open [HOME OPS](http://127.0.0.1:8080/), enter the one-time code from your terminal and create your admin password. Choose your theme and layout, then add your first app. The volume `home-ops-profile` keeps settings, apps and wallpaper across container replacements. Keep the loopback binding.
 
-Prefer Python? From the release ZIP run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. No catalog file is required.
+**Upgrading from v1.3?** Back up the volume first. The first sign-in requires terminal access. Use the shield in Settings to manage guest links, passwords and sessions. [Administration and recovery](docs/guide.md#administration)
+
+Prefer Python? From the release ZIP run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
 
 [Automatic HTTP checks](docs/guide.md#automatic-health-checks) · [Upgrades and backups](docs/guide.md#persistent-installation) · [Check for updates](docs/guide.md#about-and-updates)
+
+## Decide what guests see
+
+<table>
+<tr>
+<td width="55%" valign="top">
+
+**Settings → Administration**
+
+<img src="docs/administration.png" alt="The administrator shares two of four example apps">
+
+</td>
+<td valign="top">
+
+**Guest launcher**
+
+<img src="docs/guests.png" alt="Guests see the two shared example apps and an admin sign-in button">
+
+Guests see only the links you approve. You can also share individual status indicators. The private launcher, editor and reports require admin sign-in.
+
+</td>
+</tr>
+</table>
 
 ## Try it
 
@@ -118,7 +144,7 @@ Already have a backup script or a service monitor? Have one trusted producer wri
 
 ## Where your data goes
 
-The native server and Compose host port default to loopback. It has **no login screen**. Keep it on a trusted machine. The default setup uses local artwork and makes no requests to third-party providers. Opening a configured link takes you to that service.
+The native server and Compose host port default to loopback. Private installations require admin sign-in. The standalone demo stays open. Keep the dashboard on a trusted machine. The default setup uses local artwork and makes no requests to third-party providers. Opening a configured link takes you to that service.
 
 Keep your own files in the ignored `local/` directory. Treat every field you supply as visible to the browser. Keep credentials and raw logs out of the dashboard. The [privacy notes](docs/guide.md#privacy) cover browser storage and sharing.
 

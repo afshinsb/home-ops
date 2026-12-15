@@ -1,0 +1,81 @@
+"""Exercise the public and authenticated surface of a disposable local installation."""
+from http.client import HTTPConnection
+import json
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+from src.access import Access
+
+
+class PermissionTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        self.auth = Access(folder/'access')
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0))
+            self.port = sock.getsockname()[1]
+        self.base = f'http://127.0.0.1:{self.port}'
+        self.cookie = ''
+        proc = subprocess.Popen([sys.executable, 'server.py', '--setup', '--port', str(self.port),
+                                 '--access-dir', str(folder/'access'), '--profile-dir', str(folder/'profile')],
+                                cwd=Path(__file__).resolve().parents[1])
+        self.addCleanup(proc.wait, timeout=10)
+        self.addCleanup(proc.terminate)
+        for _ in range(100):
+            self.assertIsNone(proc.poll())
+            try:
+                self.request('/mark.svg', 200)
+                return
+            except ConnectionError:
+                time.sleep(.05)
+        self.fail('Startup timeout')
+
+    def request(self, path, expected, payload=None, kind='access', origin=None):
+        conn = HTTPConnection('127.0.0.1', self.port, timeout=10)
+        try:
+            headers = {'Content-Type':'application/json', 'Origin':origin or self.base,
+                       'X-Home-Ops':kind, 'Cookie':self.cookie}
+            body = json.dumps(payload) if payload is not None else None
+            conn.request('POST' if body else 'GET', path, body, headers)
+            reply = conn.getresponse()
+            self.assertEqual(reply.status, expected, path)
+            cookie = reply.getheader('Set-Cookie')
+            if cookie:
+                self.assertTrue('HttpOnly' in cookie and 'SameSite=Strict' in cookie)
+                self.cookie = cookie.partition(';')[0]
+            return reply.read()
+        finally:
+            conn.close()
+
+    def test_guest_boundary(self):
+        def private():
+            for path in ('/custom.js','/api/telemetry','/api/catalog','/api/weather',
+                         '/api/profile','/api/background','/api/release'):
+                self.request(path, 401)
+            self.request('/api/profile', 401, {}, 'profile')
+            self.request('/api/background', 401, {}, 'photo')
+            for op in ('edit','details','share','password','revoke'):
+                self.request('/api/access/'+op, 401, {})
+        private()
+        password = secrets.token_urlsafe()
+        claim = dict(code=self.auth.issue(False),password=password)
+        self.request('/api/access/pair',403,claim,origin='https://example.org')
+        self.request('/api/access/pair',200,claim)
+        owner = self.cookie
+        self.request('/custom.js',200)
+        self.request('/api/telemetry',200)
+        self.request('/api/profile',200,kind='profile')
+        self.request('/api/profile',403,{},'profile','https://example.org')
+        self.request('/api/access/pair',403,claim)
+        self.request('/api/access/logout',200,{})
+        self.cookie = owner
+        private()
+        self.assertEqual(json.loads(self.request('/api/guest',200))['apps'], [])

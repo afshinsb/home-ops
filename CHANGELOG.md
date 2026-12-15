@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.4.0
+
+**One admin account and a private dashboard by default.**
+
+- Create the first account using a one-time code from the server terminal. Existing installations keep their profiles and start locked.
+- Open the shield in Settings to share individual apps, change your password, end other sessions or sign out.
+- Choose **Private**, **Link only** or **Link + status** for each shortcut. Guests get a separate read-only launcher.
+- App editing asks for your password again after 15 minutes. Sessions expire after 30 minutes of inactivity or 12 hours total.
+- Automatic GitHub checks now cache results for two minutes. **Check now** still bypasses the automatic cache.
+
+**Before upgrading**, back up your profile and make sure you have terminal access. Load the matching Docker image and Compose file, then follow the [admin setup and recovery guide](https://github.com/afshinsb/home-ops/blob/v1.4.0/docs/guide.md#administration). Keep the server on loopback. The standalone fictional demo remains open.
+
 ## v1.3.0
 
 **Set up your first dashboard in the browser.**

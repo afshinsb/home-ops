@@ -16,7 +16,7 @@ class ReleaseTest(unittest.TestCase):
                 get.assert_called_once()
 
     def test_manual_refresh_bypasses_automatic_cache_and_coalesces_clicks(self):
-        replies = [{'tag_name':'v1.2.1'}, {'tag_name':'v1.4.0'}]
+        replies = [{'tag_name':'v1.2.1'}, {'tag_name':'v2.0.0'}]
         with patch.object(server, '_release_cache', (0, None)), \
                 patch.object(server, 'read_json', side_effect=replies) as get:
             self.assertFalse(server.release_status()['newer'])

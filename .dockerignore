@@ -4,7 +4,9 @@
 !src/*.js
 !src/profile_store.py
 !src/health.py
+!src/access.py
 !src/styles.css
+!src/access.css
 !examples/
 !examples/catalog.json
 !examples/telemetry.json

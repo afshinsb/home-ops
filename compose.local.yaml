@@ -3,6 +3,7 @@ services:
     command: ["--port", "8080"]
     user: "${LOCAL_UID:?Set LOCAL_UID}:${LOCAL_GID:?Set LOCAL_GID}"
     volumes:
+      - ./local/access:/data/access
       - type: bind
         source: ./local
         target: /app/local
