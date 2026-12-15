@@ -1,0 +1,12 @@
+[
+  {"id":"containers","name":"Containers","type":"docker","url":"https://docker-proxy.example.org"},
+  {"id":"cluster","name":"Virtualization","type":"proxmox","url":"https://cluster.example.org:8006","link":"https://cluster.example.org:8006/"},
+  {"id":"movies","name":"Movies","type":"jellyfin","url":"https://movies.example.org","link":"https://movies.example.org/"},
+  {"id":"streams","name":"Plex","type":"plex","url":"https://plex.example.org","link":"https://plex.example.org/web/"},
+  {"id":"dns","name":"Pi-hole","type":"pihole","url":"https://dns.example.org","link":"https://dns.example.org/admin/"},
+  {"id":"filter","name":"AdGuard Home","type":"adguard","url":"https://filter.example.org","link":"https://filter.example.org/"},
+  {"id":"series","name":"Sonarr","type":"sonarr","url":"https://series.example.org","link":"https://series.example.org/"},
+  {"id":"films","name":"Radarr","type":"radarr","url":"https://films.example.org","link":"https://films.example.org/"},
+  {"id":"downloads","name":"qBittorrent","type":"qbittorrent","url":"https://downloads.example.org","link":"https://downloads.example.org/"},
+  {"id":"garden","name":"Garden","type":"json","url":"https://garden.example.org/stats","fields":{"Temperature °C":"sensors.temperature","Humidity %":"sensors.humidity"}}
+]

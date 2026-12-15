@@ -4,7 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY server.py LICENSE ./
 COPY src/*.js src/*.css ./src/
 ENV HOME_OPS_ACCESS_DIR=/data/access
-COPY src/access.py src/profile_store.py src/health.py ./src/
+COPY src/access.py src/profile_store.py src/health.py src/integrations.py ./src/
 RUN mkdir /data && chown 10001:10001 /data
 COPY examples/catalog.json examples/telemetry.json ./examples/
 USER 10001:10001

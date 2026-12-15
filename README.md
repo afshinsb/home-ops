@@ -18,10 +18,10 @@
 
 ## Install HOME OPS
 
-Download **compose.install.yaml** and a prebuilt image from [v1.4.1](https://github.com/afshinsb/home-ops/releases/tag/v1.4.1). Choose **amd64** for Intel or AMD and **arm64** for Apple Silicon or a 64-bit Raspberry Pi. Docker Desktop should use Linux containers.
+Download **compose.install.yaml** and a prebuilt image from [v1.5.0](https://github.com/afshinsb/home-ops/releases/tag/v1.5.0). Choose **amd64** for Intel or AMD and **arm64** for Apple Silicon or a 64-bit Raspberry Pi. Docker Desktop should use Linux containers.
 
 ```sh
-docker load -i home-ops-1.4.1-linux-amd64.tar.gz
+docker load -i home-ops-1.5.0-linux-amd64.tar.gz
 docker compose -f compose.install.yaml up -d
 docker compose -f compose.install.yaml exec dashboard python server.py --pair
 ```
@@ -33,6 +33,18 @@ Use the arm64 filename on ARM. Open [HOME OPS](http://127.0.0.1:8080/), enter th
 Prefer Python? From the release ZIP run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
 
 [Automatic HTTP checks](docs/guide.md#automatic-health-checks) · [Upgrades and backups](docs/guide.md#persistent-installation) · [Check for updates](docs/guide.md#about-and-updates)
+
+## Build a dashboard
+
+<img src="docs/workspace.png" width="320" align="right" alt="A sample Cinema dashboard showing container counts, a note and a shortcut">
+
+In the installer, choose **All apps → Workspace**. Make a dashboard for movie night, server maintenance or another group of apps. Combine shortcuts, notes and live metrics. Each tab remembers its selected dashboard.
+
+**Services** shows connections and lets you review links discovered from Docker labels. [Connect a service](docs/integrations.md) for Docker, Proxmox, Jellyfin, Plex, Pi-hole, AdGuard Home, Sonarr, Radarr or qBittorrent. Map numeric fields from another JSON API for custom widgets.
+
+**Backup** exports or restores a shared configuration and lets you undo the last restore. [What the export includes](docs/guide.md#configuration-backup) · [Contribute a connector](CONTRIBUTING.md)
+
+<br clear="right">
 
 ## Decide what guests see
 

@@ -426,13 +426,16 @@ function ramPanel() {
 function appResults() {
   if (appEditor.editing) return appEditor.rows();
   if (!state.apps.length) {
+    if(boardNow()?.widgets.length)return '';
     if (catalogChecked) return empty('No apps yet', 'Choose Edit apps from All apps to add a shortcut.');
     return empty(state.loading && !state.catalogProblem ? 'Loading applications' : 'Application catalog unavailable',
       state.catalogProblem ? 'Refresh to reload the app catalog.' : '', 'boxes');
   }
-  const apps = filteredApps();
+  const board=boardNow();
+  const apps = filteredApps().filter(a=>!board || board.apps.includes(a.id));
   if (!apps.length) {
     if (state.filter === 'issues') return empty(state.problem || (state.loading ? 'Checking services' : 'No reported app failures'));
+    if(board && !board.apps.length && board.widgets.length) return '';
     return empty('No matching apps');
   }
   const grid = list => `<div class="ho-app-grid ${state.layout === 'list' ? 'as-list' : ''}">${list.map(appCard).join('')}</div>`;
@@ -454,12 +457,13 @@ function appTools() {
   const filters = [['all', 'All apps'], ['issues', 'Needs attention'], ...appEditor.groups];
   return `<div class="app-tools">
     <select id="scope" data-focus="scope" aria-label="Application category">${filters.map(([id, label]) =>
-      `<option value="${id}" ${state.filter === id ? 'selected' : ''}>${escapeHTML(label)}</option>`).join('')}<hr><option value=":edit" ${state.loading?'disabled':''}>Edit apps</option></select>
+      `<option value="${id}" ${state.filter === id ? 'selected' : ''}>${escapeHTML(label)}</option>`).join('')}<hr><option value=":edit" ${state.loading?'disabled':''}>Edit apps</option>${options.workspace?'<option value=":workspace">Workspace…</option>':''}</select>
+    ${boardPicker()}
   </div>`;
 }
 
 function appsSection() {
-  return `<section class="launcher" data-labels="${state.labels}" data-layout="${state.layout}" aria-label="Applications">${appTools()}<div id="ho-app-results">${appResults()}</div></section>`;
+  return `<section class="launcher" data-labels="${state.labels}" data-layout="${state.layout}" aria-label="Applications">${appTools()}${widgetMarkup()}<div id="ho-app-results">${appResults()}</div></section>`;
 }
 
 function detailInfrastructure() {
@@ -549,7 +553,7 @@ function reportDialog(id) {
 
 
 function overview() {
-  if (options.setup && !nodes.length && !state.data.collectedAt) return appsSection();
+  if (boardNow() || (options.setup && !nodes.length && !state.data.collectedAt)) return appsSection();
   const {network, storage} = state.data;
   const pool = storage.find(volume => volume.type?.includes('pool')) ?? storage[0];
   const hosts = nodes.map(([id, name, desc, mark]) => {
@@ -1520,6 +1524,14 @@ async function refresh(manual = false) {
     }
     const payload=await read('/api/telemetry',{includeErrors:true});
     state.data={...emptyTelemetry(),...payload};
+    for (const source of sources()) {
+      if (!source.link) continue;
+      for (const app of state.apps) {
+        if (app.href!==safeUrl(source.link) || Object.hasOwn(state.data.apps,app.id)) continue;
+        const status=['unauthorized','invalid'].includes(source.status)?'degraded':source.status;
+        state.data.apps[app.id]={status,source:source.name,probe:'Integration · '+source.status};
+      }
+    }
     state.problem=state.data.collectedAt || options.demo || (options.setup && !nodes.length) ? '' : 'Waiting for a fresh telemetry snapshot';
   } catch {
     state.problem = 'The telemetry feed is unavailable';
@@ -1623,7 +1635,7 @@ function click(event) {
 }
 
 function keydown(event) {
-  if (document.querySelector('#ac-confirm[open],#ac-admin[open],#ho-about[open],#ho-setup[open]')) return;
+  if (document.querySelector('#ws-panel[open],#ac-confirm[open],#ac-admin[open],#ho-about[open],#ho-setup[open]')) return;
   const navItem=event.target.closest?.('.section-sheet a');
   if(navItem){
     const links=[...navItem.parentNode.children], i=links.indexOf(navItem), n=links.length;
@@ -1860,6 +1872,7 @@ function mount() {
     if (state.modal === 'settings') scheduleIconPreview();
   });
   installAccess(root);
+  installWorkspace(root);
   appEditor.install(root);
   root.addEventListener('click', click);
   root.addEventListener('input', event => {
@@ -1904,6 +1917,10 @@ function mount() {
       paint();
     }
     if (event.target.id === 'scope') {
+      if (event.target.value === ':workspace') {
+        event.target.value=state.filter;
+        return showWorkspace();
+      }
       if (event.target.value === ':edit') {
         event.target.value = state.filter;
         return appEditor.unlock();

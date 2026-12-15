@@ -3,6 +3,7 @@ import argparse
 from http.cookies import SimpleCookie, CookieError
 import sys
 from src.access import Access, Denied, shareable
+from src.integrations import Integrations
 import os
 from src.health import HealthChecks
 from src.profile_store import Profile, read_change, same_origin, photo_request
@@ -17,7 +18,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
-VERSION = "1.4.1"
+VERSION = "1.5.0"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -278,9 +279,17 @@ def serve(args):
     options = dict(setup=args.setup, healthUrls=list(checks.urls), updates=args.updates, shared=bool(profile), version=VERSION, demo=args.demo, weather=args.weather, photos=args.photos)
     src = ROOT/'src'
     options['protected'] = bool(access)
+    source_file = folder/'integrations.json'
+    try:
+        sources = [] if args.demo else (read_file(source_file) if source_file.exists()
+                                        else json.loads(os.getenv('HOME_OPS_INTEGRATIONS') or '[]'))
+        integrations = Integrations(sources)
+    except (ValueError, KeyError, TypeError, RecursionError):
+        raise SystemExit('Check the server integration configuration against docs/integrations.md') from None
+    options['workspace'] = bool(profile and not args.demo)
     auth_js = 'const accessStyles=' + json.dumps((src/'access.css').read_text(encoding='utf-8')) + ';\n' + (src/'access.js').read_text(encoding='utf-8')
-    scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps((src/'styles.css').read_text(encoding='utf-8'))+';', auth_js]
-    scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','sync.js','weather.js','editor.js','setup.js','dashboard.js')]
+    scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps('\n'.join((src/name).read_text(encoding='utf-8') for name in ('styles.css','workspace.css')))+';', auth_js]
+    scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','sync.js','weather.js','editor.js','setup.js','workspace.js','dashboard.js')]
     bundle = ("(async () => {\n'use strict';\n"+'\n'.join(scripts)+'\n})();').encode()
     entry = ("(() => {\n'use strict';\n" + auth_js +
              '\nentryPage();})();').encode()
@@ -351,9 +360,15 @@ def serve(args):
                     return self.send_json(result)
                 if not profile or (access and not access.signed_in(self.session())):
                     return self.send_error(401)
+                if options['workspace'] and self.path in ('/api/restore','/api/undo') and kind=='backup':
+                    document = read_change(self, 768*1024)
+                    if not access.can_edit(self.session()):
+                        return self.send_error(428)
+                    profile.restore(document,undo=self.path=='/api/undo')
+                    return self.send_json({'ok':True})
                 if self.path == '/api/profile' and kind == 'profile':
                     change = read_change(self)
-                    if access and isinstance(change, dict) and change.get('section') == 'launcher' and not access.can_edit(self.session()):
+                    if access and isinstance(change, dict) and change.get('section') in ('launcher','boards') and not access.can_edit(self.session()):
                         return self.send_error(428)
                     result = profile.update(change)
                     if result is None:
@@ -395,7 +410,13 @@ def serve(args):
             if path == '/api/catalog':
                 return self.send_json(config)
             if path == '/api/telemetry':
-                return self.send_json(readings())
+                data = readings()
+                if integrations.sources:
+                    data['integrations'] = integrations.read()
+                return self.send_json(data)
+            if options['workspace'] and path == '/api/export' and self.headers.get('X-Home-Ops')=='backup':
+                return self.reply(json.dumps(profile.export(),ensure_ascii=False,allow_nan=False,
+                                             separators=(',',':')).encode(),'application/json')
             kind = self.headers.get('X-Home-Ops')
             if path == '/api/release' and kind == 'release-now' and not query:
                 return self.send_json(release_status(force=True))

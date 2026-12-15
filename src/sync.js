@@ -29,7 +29,7 @@ async function writeSection(section, value, seed=false, retry=true) {
   const revision = profile[section]?.revision || 0;
   const response = await fetch('/api/profile',{method:'POST',headers:profileHeaders,
     body:JSON.stringify({section,value,revision}),keepalive:true,signal:AbortSignal.timeout(7000)});
-  if (response.status===428 && retry && section==='launcher' && !seed) {
+  if (response.status===428 && retry && ['launcher','boards'].includes(section) && !seed) {
     if (!await confirmEdit()) throw Error('Confirm your password to save.');
     return writeSection(section,value,seed,false);
   }
@@ -72,7 +72,7 @@ function saveSection(section,value) {
 }
 function flushProfile() { for (const key of profilePending.keys()) flushSection(key); }
 async function syncProfile() {
-  const busy=()=>document.getElementById('ho-setup')?.open || document.hidden || state.modal || appEditor.editing || profilePending.size || photoBusy;
+  const busy=()=>document.querySelector('#ho-setup[open],#ws-panel[open]') || document.hidden || state.modal || appEditor.editing || profilePending.size || photoBusy;
   if (syncing || busy()) return;
   syncing=true;
   const before=JSON.stringify(profile);
@@ -80,7 +80,8 @@ async function syncProfile() {
     const next=await getProfile();
     if (busy() || before!==JSON.stringify(profile)) return;
     const changed=k=>next[k] && next[k].revision!==profile[k]?.revision;
-    const prefs=changed('preferences'), layout=changed('launcher'), weather=changed('weather');
+    if (['preferences','launcher','weather','boards'].some(k=>profile[k] && !next[k])) return location.reload();
+    const prefs=changed('preferences'), layout=changed('launcher'), weather=changed('weather'), boards=changed('boards');
     const photoChanged=next.photo?.id && next.photo.id!==displayedPhoto;
     profile=next;
     if (prefs) {
@@ -89,7 +90,7 @@ async function syncProfile() {
     }
     if (layout) appEditor.restore(next.launcher.value);
     if (weather) weatherUI.restore(next.weather.value);
-    if (layout || prefs) paint();
+    if (layout || prefs || boards) paint();
     if (prefs || (photoChanged && state.photoMode!=='off')) loadPhoto();
   } catch { /* Keep the current view and retry on the next poll. */ }
   finally { syncing=false; }

@@ -3,6 +3,8 @@
 owner.json
 pair.json
 profile.json
+previous.json
+integrations.json
 wallpaper.bin
 .env*
 *.log

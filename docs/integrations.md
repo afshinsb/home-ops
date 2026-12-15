@@ -1,0 +1,75 @@
+# Services and dashboards
+
+The installer and Python `--setup` enable **All apps → Workspace**. A classic catalog can use the workspace with `--profile-dir`. Integrations are optional. If you configure none, no integration workers run.
+
+## Add your first service
+
+Use [the example list](../examples/integrations.sample.json) as a reference. Start with a single source you manage. For Python, save the list in `local/integrations.json` next to the optional catalog. For Docker, the installer accepts the JSON array through the `HOME_OPS_INTEGRATIONS` environment variable. You can also mount a file with a separate Compose override such as `compose.services.yaml`:
+
+```yaml
+services:
+  dashboard:
+    volumes:
+      - ./local/integrations.json:/app/local/integrations.json:ro
+    environment:
+      - HOME_OPS_KEY_MOVIES
+```
+
+Pre-create the readable file. For example, a Jellyfin installation might use the following list.
+
+```json
+[
+  {"id":"movies","type":"jellyfin","name":"Movies","url":"https://media.example.org","link":"https://media.example.org/"}
+]
+```
+
+Supply the matching environment variable to the server through your private runtime or secret manager. Do not put its value in Compose, the source list, the browser or your repository. Users with access to the Docker daemon or the server process may see environment variables. Use dedicated restricted credentials where the provider supports them.
+
+Start with `docker compose -f compose.install.yaml -f compose.services.yaml up -d` or restart your Python dashboard after changing sources. A mounted file takes precedence over the environment list. Open **All apps → Workspace → Services**. Select **Add** beside a reviewed destination to add the shortcut. Source tiles appear in the main overview. Choose **Refresh list** to reread the latest dashboard results. A service may take a minute to appear.
+
+Each ID starts with a lowercase letter and uses up to 32 lowercase letters, digits or underscores. Keep IDs stable. The optional credential variable is `HOME_OPS_KEY_` followed by the uppercase ID. The API base URL can include a path prefix. A link is a separate, optional browser destination. A matching saved shortcut can show the integration status. Existing HTTP checks and telemetry take precedence.
+
+## Supported sources
+
+| Type | Returned information | Server-side credential when needed |
+|---|---|---|
+| [docker](https://docs.docker.com/reference/api/engine/version/v1.57/operations/ContainerList/) | Running and total containers, opted-in labels | Use a restricted read-only proxy that serves GET /containers/json. Never mount the Docker socket. |
+| [proxmox](https://pve.proxmox.com/pve-docs/api-viewer/) | Nodes, VM and LXC totals, running guests | Read-only API token value including its ID, without the PVEAPIToken prefix |
+| [jellyfin](https://api.jellyfin.org/) | Number of sessions and active media items | API key via X-Emby-Token |
+| [plex](https://developer.plex.tv/pms/) | Current stream count | Plex token |
+| [pihole](https://docs.pi-hole.net/api/auth/) | Pi-hole v6 queries and blocks | Existing session ID via X-FTL-SID. Renew it when it expires. |
+| [adguard](https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml) | DNS queries and filtered queries | Basic authentication input in username:password form |
+| [sonarr](https://sonarr.tv/docs/api/) and [radarr](https://radarr.video/docs/api/) | Queue size from the v3 API | API key |
+| [qbittorrent](https://github.com/qbittorrent/qBittorrent/wiki/API-Key-Authentication-%28%E2%89%A5v5.2.0%29) | Download and upload rates in bytes per second | Bearer API key on qBittorrent 5.2+ |
+| json | One to six named numeric values | Optional bearer token |
+
+Credentials require HTTPS except on loopback. TLS certificates are verified. Use the host's trusted CA store. Inside Docker, 127.0.0.1 is the dashboard container. No redirection or login flows are followed. Use plain URLs without user information, query strings or fragments. The connector tests use simulated responses. Check your service version and permissions if results differ.
+
+## Discover Docker apps
+
+The dashboard reads the container list only from a configured Docker source. Add labels to services you want to offer. It never scans network ports or adds discovered links without approval.
+
+```yaml
+labels:
+  homeops.name: Media library
+  homeops.url: https://media.example.org/
+```
+
+An administrator reviews links before adding them. Recognized names and URLs suggest local icons. You can change those icons with **Edit apps**. Guest access is a separate permission.
+
+## Custom widgets
+
+Select **Workspace → Dashboards**. Choose a name and the shortcuts you want on the dashboard. Add text notes or select configured sources. Save and switch dashboards using the selector opposite **All apps**. Removing a dashboard preserves the underlying shortcuts. Editing apps works on the full launcher. Dashboards organize content within the same administrator account and do not restrict access.
+
+For a custom metric, set the source type to `json`. Use the exact endpoint as its URL and map display labels to nested numeric fields. For a response like `{"room":{"temp":21.5}}`, use `"fields":{"Room °C":"room.temp"}`. Text, arrays, executable HTML and nonfinite values are not supported. No third-party widgets are downloaded.
+
+## Resource limits and troubleshooting
+
+Up to 24 sources, three concurrent polls, a four-second socket timeout and a 2 MiB response limit per source. Results are cached for 60 seconds while a dashboard is in use. Old results expire after 90 seconds. Only selected metrics and reviewed or labeled links are projected into the private dashboard. Raw responses are discarded.
+
+- **Unauthorized** means the service returned 401 or 403. Check the key and permissions.
+- **Offline** means a connection, DNS, timeout or TLS error.
+- **Degraded** indicates another HTTP error.
+- **Invalid** means the response or configuration did not match the adapter.
+
+See [Contributing](../CONTRIBUTING.md) to propose another mapping or adapter.

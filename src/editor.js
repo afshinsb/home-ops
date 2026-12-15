@@ -130,7 +130,8 @@ const appEditor = (() => {
       const url=input.get('link').trim();
       if (url && (!/^https?:\/\//i.test(url) || !safeUrl(url))) return fail('Use HTTP or HTTPS without embedded credentials.');
       const base=source.find(a=>a.id===id);
-      const edit={name,description:input.get('description').trim(),href:url || null,icon:mark};
+      const edit={name,description:input.get('description').trim(),href:url || null,
+        icon:!form.dataset.old && mark==='grid' ? autoIcon(name,url) : mark};
       if (base) {
         for (const k of Object.keys(edit)) if (edit[k]===base[k]) delete edit[k];
       } else edit.custom=true;

@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.5.0
+
+**Dashboards, service integrations and configuration backups in one release.**
+
+- Open **All apps → Workspace** in the shared installer. Build up to 16 dashboards with shortcuts, notes and metric widgets.
+- Optional readers for Docker, Proxmox, Jellyfin, Plex, Pi-hole, AdGuard Home, Sonarr, Radarr and qBittorrent. The adapters have simulated response tests. Check compatibility with your own service versions.
+- Review Docker label suggestions before adding apps. Recognized shortcuts get local icons.
+- Export and import shared configuration, restore it across browsers and undo the last restore. Keep separate volume backups for account data and wallpaper files.
+- Map numeric JSON fields or contribute an adapter. No new runtime dependencies.
+
+[Install or upgrade](https://github.com/afshinsb/home-ops/blob/v1.5.0/README.md#install-home-ops) · [Configure sources](https://github.com/afshinsb/home-ops/blob/v1.5.0/docs/integrations.md) · [Contribute](https://github.com/afshinsb/home-ops/blob/v1.5.0/CONTRIBUTING.md)
+
+Back up the profile volume first. Upgrading from v1.4.1 retains your admin account and shared profile. Earlier installations require [first-time pairing](https://github.com/afshinsb/home-ops/blob/v1.5.0/docs/guide.md#administration).
+
 ## v1.4.1
 
 **One admin account and a private dashboard by default.**

@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import secrets
 import tempfile
 from threading import Lock
 from urllib.parse import urlsplit
@@ -35,6 +36,21 @@ def validate(section, data):
                         (type(v) is bool or identifier(v)) for k, v in value.items()))
             else:
                 require(type(value) in (int, bool) or identifier(value))
+    elif section == 'boards':
+        require(set(data)=={'items'} and isinstance(data['items'],list) and len(data['items'])<=16)
+        used = set()
+        for board in data['items']:
+            require(isinstance(board,dict) and set(board)=={'id','name','apps','widgets'}
+                    and identifier(board['id']) and board['id'] not in used
+                    and isinstance(board['name'],str) and 0<len(board['name'].strip())<=40
+                    and isinstance(board['apps'],list) and all(map(app_id,board['apps']))
+                    and isinstance(board['widgets'],list) and len(board['widgets'])<=16)
+            used.add(board['id'])
+            for widget in board['widgets']:
+                require(isinstance(widget,dict) and set(widget)=={'source','title','text'}
+                        and (widget['source']=='' or identifier(widget['source']))
+                        and isinstance(widget['title'],str) and len(widget['title'])<=60
+                        and isinstance(widget['text'],str) and len(widget['text'])<=280)
     elif section == 'weather':
         require(set(data) == {'places', 'selected'} and isinstance(data['places'], list)
                 and type(data['selected']) is int and 0 <= data['selected'] < len(data['places']) <= 5)
@@ -108,6 +124,28 @@ class Profile:
         with self.lock:
             return dict(self.data, photo=self.photo)
 
+    def export(self):
+        with self.lock:
+            return dict(format='home-ops/1', sections={k:v['value'] for k,v in self.data.items()})
+
+    def restore(self, document, undo=False):
+        backup = self.file.with_name('previous.json')
+        with self.lock:
+            if undo:
+                document = json.loads(backup.read_bytes())
+            require(isinstance(document,dict) and document.get('format')=='home-ops/1')
+            sections = document.get('sections')
+            require(isinstance(sections,dict) and set(sections) <= {'preferences','launcher','boards','weather'})
+            updated = {}
+            for key, value in sections.items():
+                validate(key,value)
+                require(len(json.dumps(value,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode()) <= 128*1024)
+                updated[key] = dict(revision=secrets.randbits(48)+1,value=value)
+            old = dict(format='home-ops/1', sections={k:v['value'] for k,v in self.data.items()})
+            replace_file(backup,json.dumps(old,allow_nan=False).encode())
+            replace_file(self.file,json.dumps(updated,allow_nan=False).encode())
+            self.data = updated
+
     def update(self, change):
         require(isinstance(change, dict) and set(change) == {'section','value','revision'})
         key, value = change['section'], change['value']
@@ -134,11 +172,11 @@ class Profile:
             return photo_id, body
 
 
-def read_change(handler):
+def read_change(handler, limit=128*1024):
     require(handler.headers.get_content_type() == 'application/json')
     require(not handler.headers.get('Transfer-Encoding'))
     size = int(handler.headers.get('Content-Length', '0'))
-    require(0 < size <= 128 * 1024)
+    require(0 < size <= limit)
     handler.connection.settimeout(5)
     return json.loads(handler.rfile.read(size).decode('utf-8'))
 

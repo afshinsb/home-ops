@@ -63,7 +63,8 @@ function setupWizard(root) {
       const id=appEditor.uid();
       const group=layout.groups.find(g=>g.id===values.get('category'));
       group.items.push(id);
-      layout.edits[id]={custom:true,name,href,icon:group.icon,description:''};
+      const mark=autoIcon(name,href);
+      layout.edits[id]={custom:true,name,href,icon:mark==='grid'?group.icon:mark,description:''};
     }
     const buttons=form.querySelectorAll('button');
     buttons.forEach(b=>b.disabled=true);

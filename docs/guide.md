@@ -51,6 +51,16 @@ The installer uses a named volume, `home-ops-profile`, mounted at `/data`. Keep 
 
 Python setup stores the profile under `local/profiles`. Copy the directory with the server stopped. When upgrading a classic installation, preserve the catalog, profiles and command flags. To move browser-only settings to a server profile first, follow [Shared profile](#shared-profile) in classic mode before enabling `--setup`. Use the same profile directory and photo mode.
 
+## Configuration backup
+
+Open **All apps → Workspace → Backup** in the shared installer. **Export JSON** downloads the current server profile with a format identifier, saved appearance, launcher order and shortcuts, dashboards, widgets and saved weather locations. Keep this file private. It can include internal URLs, notes and locations. A browser-only layout must be moved to a shared profile before export.
+
+To restore, select a trusted HOME OPS JSON export and choose **Import & restore**. Confirm replacement of the shared profile. The server checks the format and validates every section before writing. **Undo last restore** swaps the current profile with the previous one. This is one recovery point. Keep downloaded copies for older versions.
+
+The export excludes account data, guest permissions, integration configuration, telemetry, wallpaper binaries and the base catalog. Keep separate backups of the volume and server files for full disaster recovery. Restore the matching catalog and source IDs before importing a configuration on another installation. Existing permissions remain bound to their approved URLs on that installation.
+
+See [Services and dashboards](integrations.md) for connector setup and custom widgets.
+
 ## Automatic health checks
 
 Approve up to 32 exact HTTP or HTTPS links in `HOME_OPS_HEALTH_URLS`. Use addresses reachable from the dashboard server. In Docker, localhost means the container. Omit credentials, query parameters and fragments. The list is visible to the administrator. Only approve endpoints safe to read repeatedly.
@@ -201,4 +211,4 @@ Inside Docker the server listens on all container interfaces. Compose publishes 
 
 ### Verify the download
 
-Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.4.1.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
+Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.5.0.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.

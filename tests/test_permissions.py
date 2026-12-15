@@ -60,10 +60,12 @@ class PermissionTest(unittest.TestCase):
     def test_guest_boundary(self):
         def private():
             for path in ('/custom.js','/api/telemetry','/api/catalog','/api/weather',
-                         '/api/profile','/api/background','/api/release'):
+                         '/api/profile','/api/background','/api/release','/api/export'):
                 self.request(path, 401)
             self.request('/api/profile', 401, {}, 'profile')
             self.request('/api/background', 401, {}, 'photo')
+            self.request('/api/restore', 401, {}, 'backup')
+            self.request('/api/undo', 401, {}, 'backup')
             for op in ('edit','details','share','password','revoke'):
                 self.request('/api/access/'+op, 401, {})
         private()

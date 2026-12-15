@@ -5,8 +5,10 @@
 !src/profile_store.py
 !src/health.py
 !src/access.py
+!src/integrations.py
 !src/styles.css
 !src/access.css
+!src/workspace.css
 !examples/
 !examples/catalog.json
 !examples/telemetry.json
