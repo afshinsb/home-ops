@@ -55,12 +55,12 @@ function installWorkspace(root) {
   root.append(dialog);
 }
 
-function showWorkspace() {
+function showWorkspace(initial=0) {
   const dialog=document.getElementById('ws-panel');
   if(!dialog || dialog.open || appEditor.editing) return;
   dialog.innerHTML=`<div class="ws-header">${icon('grid')}<h2 id="ws-title">Workspace</h2>
     <button type="button" id="ws-close" aria-label="Close workspace">${icon('close',16)}</button></div>
-    <nav>${['Dashboards','Services','Backup'].map((label,i)=>`<button type="button" data-ws="${i}">${label}</button>`).join('')}</nav>
+    <nav>${['Dashboards','Services','Backup','Hosts'].map((label,i)=>`<button type="button" data-ws="${i}">${label}</button>`).join('')}</nav>
     <div class="ws-content"></div><p role="status"></p>`;
   dialog.showModal();
   const panel=dialog.querySelector('.ws-content'), message=dialog.querySelector('[role=status]');
@@ -170,6 +170,10 @@ function showWorkspace() {
       <label>API URL<input name="endpoint" required type="url" maxlength="1024" placeholder="https://media.example.org"></label>
       <small>Use a server you manage. Leave credentials and query strings out of URLs.</small>
       <label>Shortcut URL (optional)<input name="link" type="url" maxlength="1024"></label>
+      <div id="ws-discovery"><label>Docker web origin (optional)
+        <input name="webOrigin" type="url" placeholder="https://apps.example.org" maxlength="512"></label>
+        <small>Enter a scheme and hostname without a port to suggest published web apps. Leave empty for labels only. Check each link before importing.</small>
+      </div>
       <label>Credential<input name="credential" type="password" autocomplete="new-password" maxlength="4096"
         placeholder="${item.hasKey?'Leave blank to keep saved credential':'Optional'}"></label>
       <small id="ws-help"></small>
@@ -185,6 +189,7 @@ function showWorkspace() {
     f.title.value=item.name||'';
     f.endpoint.value=item.url||'';
     f.link.value=item.link||'';
+    f.webOrigin.value=item.webOrigin||'';
     const pairs=Object.entries(item.fields||{});
     for(let i=0;i<6;i++){
       const row=document.createElement('div');
@@ -196,6 +201,8 @@ function showWorkspace() {
     }
     f.adapter.onchange=()=>{
       fields.hidden=f.adapter.value!=='json';
+      f.webOrigin.disabled=f.adapter.value!=='docker';
+      form.querySelector('#ws-discovery').hidden=f.webOrigin.disabled;
       form.querySelector('#ws-help').textContent=adapters[f.adapter.value][1];
       f.title.placeholder=adapters[f.adapter.value][0];
     };
@@ -210,6 +217,7 @@ function showWorkspace() {
       e.preventDefault();
       const source={type:f.adapter.value,name:f.title.value.trim(),url:f.endpoint.value.trim()};
       if(f.link.value.trim())source.link=f.link.value.trim();
+      if(source.type==='docker'&&f.webOrigin.value.trim())source.webOrigin=f.webOrigin.value.trim();
       if(source.type==='json'){
         const entries=[...fields.querySelectorAll('.ws-actions')].map(row=>
           [...row.querySelectorAll('input')].map(input=>input.value.trim())).filter(pair=>pair.some(Boolean));
@@ -242,33 +250,47 @@ function showWorkspace() {
           ${chip(escapeHTML(status),status==='reachable'?'good':'muted')}
           ${s.fixed?'<small>Server</small>':`<button data-edit-service="${i}">Edit</button>`}</div>`;
       }).join('')||'<p>No services yet. Add a service to see its metrics on the overview.</p>'}
-      <h3>Discovered apps</h3><p>Review the destination before adding a shortcut.</p>
-      ${apps.map((a,k)=>`<div class="ws-row"><span>${escapeHTML(a.name)}<small>${escapeHTML(a.href)}</small></span>
-        <button data-import="${k}">Add</button></div>`).join('')||'<p>No new links.</p>'}
+      <h3>Discovered apps</h3><p>Review each link. Suggested ports can use a different protocol.</p>
+      ${apps.map((a,k)=>`<label class="ws-inline ws-row"><input type="checkbox" data-import="${k}">
+        <span>${escapeHTML(a.name)}<small>${escapeHTML(a.href)}</small></span></label>`).join('')||'<p>No new links.</p>'}
+      ${apps.length?`<label>Add to<select id="ws-group">${appEditor.groups.map(([key,name])=>
+        `<option value="${escapeHTML(key)}" ${key==='tools'?'selected':''}>${escapeHTML(name)}</option>`).join('')}</select></label>
+        <button id="ws-import" class="ws-primary" disabled>Add selected</button>`:''}
       <button id="ws-refresh">Refresh list</button>`;
     panel.scrollTop=0;
     panel.querySelector('#ws-add-service').disabled=catalog.items.length>=24;
     panel.querySelector('#ws-add-service').onclick=()=>connectionForm();
     panel.querySelectorAll('[data-edit-service]').forEach(btn=>btn.onclick=()=>connectionForm(catalog.items[btn.dataset.editService]));
     panel.querySelector('#ws-refresh').onclick=()=>run(loadServices);
-    panel.querySelectorAll('[data-import]').forEach(button=>button.onclick=()=>run(async()=>{
+    const selected=()=>[...panel.querySelectorAll('[data-import]:checked')].map(el=>apps[Number(el.dataset.import)]);
+    const add=panel.querySelector('#ws-import');
+    if(!add)return;
+    panel.querySelectorAll('[data-import]').forEach(box=>box.onchange=()=>{
+      const count=selected().length;
+      add.disabled=!count;
+      add.textContent=count?'Add selected ('+count+')':'Add selected';
+    });
+    add.onclick=()=>run(async()=>{
       if (!await confirmEdit())return say('Changes cancelled.');
-      const app=apps[Number(button.dataset.import)];
       const draft=structuredClone(profile.launcher?.value || appEditor.defaults());
-      const id=appEditor.uid();
-      draft.edits[id]={custom:true,name:app.name,href:app.href,icon:autoIcon(app.name+' '+app.kind,app.href),description:''};
-      (draft.groups.find(g=>g.id==='tools')||draft.groups[0]).items.push(id);
+      const target=draft.groups.find(g=>g.id===panel.querySelector('#ws-group').value);
+      if(!target)throw Error('Choose a category.');
+      for(const app of selected()){
+        const id=appEditor.uid();
+        draft.edits[id]={custom:true,name:app.name,href:app.href,icon:autoIcon(app.name+' '+app.kind,app.href),description:''};
+        target.items.push(id);
+      }
       await writeSection('launcher',draft);
       appEditor.restore(draft);
       paint();
       services();
-      say('Shortcut added to the main launcher.');
-    }));
+      say('Added to '+target.name+'.');
+    });
   }
   function backup() {
     panel.innerHTML=`<h3>Dashboard configuration</h3>
       <p>Export your shortcuts, appearance, dashboards and saved locations. Keep this file private. It contains app URLs.</p>
-      <p>Accounts, guest permissions, background files, server catalogs, services and credentials stay on the server.</p>
+      <p>Accounts, guest permissions, background files, server catalogs, hosts, services and credentials stay on the server.</p>
       <button id="ws-export" class="ws-primary">Export JSON</button>
       <h3>Restore configuration</h3><p>Use a trusted HOME OPS export. Restoring replaces the shared configuration for every device. The previous version is kept for undo.</p>
       <input id="ws-file" aria-label="Backup file" type="file" accept=".json,application/json">
@@ -305,8 +327,9 @@ function showWorkspace() {
     if (i===0) boardForm(selectedBoard);
     if (i===1) {panel.replaceChildren();run(loadServices);}
     if (i===2) backup();
+    if (i===3) {panel.replaceChildren();run(hostManager(panel,run,say));}
     panel.scrollTop=0;
   }
   tabs.forEach((b,i)=>b.onclick=()=>tab(i));
-  tab(0);
+  tab(initial);
 }

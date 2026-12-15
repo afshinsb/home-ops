@@ -62,7 +62,8 @@ const dotTypes = [['good','Up'], ['warn','Degraded'], ['bad','Offline'], ['muted
 const categoryLabels = [['icons','Icons'], ['short','Short'], ['full','Full'], ['hidden','Hidden']];
 const shortLabels = {media:'Media', storage:'Storage', admin:'Admin', tools:'Tools'};
 const layouts = [['shelves', 'Shelves'], ['dock', 'Dock'], ['grid', 'Grid'], ['list', 'List']];
-const visibility = [['hosts', 'Host meters'], ['summary', 'Network & storage summary'], ['reports', 'Operations'], ['memory', 'Top RAM processes']];
+const visibility = [['summary','Summary'],['hosts','Hosts'],['reports','Operations'],['memory','Top RAM'],['services','Services']];
+const panelIds=visibility.map(([id])=>id);
 
 // Preserve the previous spacing on both axes until adjusted.
 const photoModes = [['daily','Daily'], ['fixed','Fixed'], ['off','Off']];
@@ -103,6 +104,8 @@ function appearance(saved) {
     typeface: typefaces.some(([key]) => key === saved.typeface) ? saved.typeface : 'apple',
     dots: Object.fromEntries(dotTypes.map(([tone]) => [tone, saved.dots?.[tone] ?? (tone !== 'good' || saved.showUp === true || options.setup)])),
     newTabs: saved.newTabs === true,
+    panelOrder: [...new Set([...(Array.isArray(saved.panelOrder)?saved.panelOrder:[]),...panelIds])].filter(id=>panelIds.includes(id)),
+    panelWidths: {...saved.panelWidths},
     hidden: new Set(Array.isArray(saved.hidden) ? saved.hidden : []),
     start: sections.some(([id]) => id === saved.start) ? saved.start : 'overview',
   };
@@ -119,6 +122,7 @@ const state = {
 function save() {
   try {
     saveSection('preferences',{
+      panelOrder:state.panelOrder, panelWidths:state.panelWidths,
       manualTransparency: state.manualTransparency,
       windowTransparency: state.windowTransparency, windowPhoto: state.windowPhoto,
       surface: state.surface, photoMode: state.photoMode, monochrome: state.monochrome, strength: state.strength, blur: state.blur,
@@ -246,19 +250,26 @@ function health() {
   const hosts = Object.values(state.data.hosts);
   const alerts = activeEvents();
   if (state.loading) return ['Checking systems', 'muted'];
+  if (hosts.some(host=>host.status==='offline'))return ['Host offline','bad'];
   if (state.problem) return ['Telemetry unavailable', 'muted'];
+  if (sources().some(s=>!['reachable','loading'].includes(s.status)))return ['Service needs attention','warn'];
   if (Object.values(state.data.apps).some(app=>['down','offline','degraded'].includes(app.status)) || ['bad','warn'].includes(state.data.backup.status))return ['Attention needed','warn'];
   if (options.setup && !nodes.length && !state.data.collectedAt) {
     const checked=state.apps.filter(a=>['healthy','reachable'].includes(state.data.apps[a.id]?.status));
+    if (!state.apps.length && sources().length)return [sources().every(s=>s.status==='reachable')?'Services reachable':'Checking services','info'];
     if (checked.length) return [checked.length+' of '+state.apps.length+' apps reachable',checked.length===state.apps.length?'good':'info'];
     return ['No app results yet','muted'];
   }
-  if (hosts.some(host => host.status === 'offline')) return ['Host offline', 'bad'];
+  if (!state.data.collectedAt && nodes.length){
+    const active=hosts.filter(h=>h.status==='running').length;
+    return [active+' of '+nodes.length+' hosts reporting',active===nodes.length?'good':'info'];
+  }
   if (alerts.length || hosts.some(host => host.status === 'degraded') ||
       Object.values(state.data.network).some(check => check?.status === 'degraded')) return ['Attention needed', 'warn'];
-  if (!hosts.length || state.data.backup.status!=='healthy' || state.apps.some(app=>state.data.apps[app.id]?.status!=='healthy') || ['wan','dns','vpn'].some(k=>state.data.network[k]?.status!=='healthy') || hosts.length !== nodes.length || hosts.some(host => host.status !== 'healthy') || !state.data.backup.status ||
-      state.data.backup.status === 'unknown') return ['Partial visibility', 'info'];
-  return ['Systems healthy', 'good'];
+  const checks = [state.data.backup, ...Object.values(state.data.network)].filter(check=>check?.status);
+  if(hosts.length<nodes.length||hosts.some(host=>!['healthy','running'].includes(host.status))||
+      checks.some(check=>!['healthy','reachable'].includes(check.status)))return ['Partial visibility','info'];
+  return hosts.length||checks.length ? ['Reporting normally','good'] : ['No checks configured','muted'];
 }
 
 function statusText() {
@@ -267,7 +278,7 @@ function statusText() {
   if (state.problem && state.data.lastSeenAt) return 'Last sample ' + relativeDate(state.data.lastSeenAt);
   if (state.problem) return 'Telemetry unavailable';
   if (state.data.collectedAt) return (state.data.liveContainers ? 'Containers live · Metrics updated ' : 'Updated ') + relativeDate(state.data.collectedAt).toLowerCase();
-  return 'Awaiting telemetry';
+  return options.setup?health()[0]:'Awaiting telemetry';
 }
 
 function announce(text) {
@@ -351,7 +362,7 @@ function networkChecks(verbose = false) {
     ['shield', 'VPN', net.vpn],
     ['lock', 'VPN routing', net.routing],
   ];
-  return `<div class="ho-checks">${checks.map(([mark, name, check]) => {
+  return `<div class="ho-checks">${checks.filter(([, ,check])=>check).map(([mark, name, check]) => {
     const tone = appStatuses[check?.status]?.[1] ?? 'muted';
     let label = check?.label ?? (state.loading ? 'Checking' : 'Unavailable');
     if (check === net.wan && Number.isFinite(check?.latency)) label += ` · ${number.format(check.latency)} ms`;
@@ -426,7 +437,7 @@ function ramPanel() {
 function appResults() {
   if (appEditor.editing) return appEditor.rows();
   if (!state.apps.length) {
-    if(boardNow()?.widgets.length)return '';
+    if(boardNow()?.widgets.length || (options.setup && (nodes.length || sources().length)))return '';
     if (catalogChecked) return empty('No apps yet', 'Choose Edit apps from All apps to add a shortcut.');
     return empty(state.loading && !state.catalogProblem ? 'Loading applications' : 'Application catalog unavailable',
       state.catalogProblem ? 'Refresh to reload the app catalog.' : '', 'boxes');
@@ -459,11 +470,12 @@ function appTools() {
     <select id="scope" data-focus="scope" aria-label="Application category">${filters.map(([id, label]) =>
       `<option value="${id}" ${state.filter === id ? 'selected' : ''}>${escapeHTML(label)}</option>`).join('')}<hr><option value=":edit" ${state.loading?'disabled':''}>Edit apps</option>${options.workspace?'<option value=":workspace">Workspace…</option>':''}</select>
     ${boardPicker()}
+    ${options.workspace?'<button class="ws-open" type="button" data-action="workspace">'+icon('grid',14)+' Workspace</button>':''}
   </div>`;
 }
 
 function appsSection() {
-  return `<section class="launcher" data-labels="${state.labels}" data-layout="${state.layout}" aria-label="Applications">${appTools()}${widgetMarkup()}<div id="ho-app-results">${appResults()}</div></section>`;
+  return `<section class="launcher" data-labels="${state.labels}" data-layout="${state.layout}" aria-label="Applications">${appTools()}${state.page!=='overview'||boardNow()?widgetMarkup():''}<div id="ho-app-results">${appResults()}</div></section>`;
 }
 
 function detailInfrastructure() {
@@ -479,10 +491,13 @@ function detailInfrastructure() {
 }
 
 function detailNetwork() {
+  const net=state.data.network;
+  const checks=['wan','dns','vpn','routing'].some(key=>net[key]);
+  const trafficAvailable=Number.isFinite(net.rx)||Number.isFinite(net.tx)||net.history?.length;
   return `${intro('Network & connectivity','Connection checks and interface traffic.')}
     <div class="ho-detail-grid">
-      <article class="ho-card ho-panel">${opsHeader('Connectivity','network')}<div class="ho-panel-body">${networkChecks(true)}</div></article>
-      <article class="ho-card ho-panel">${opsHeader('Network activity','activity')}<div class="ho-panel-body">${traffic(true)}</div></article>
+      ${checks?`<article class="ho-card ho-panel">${opsHeader('Connectivity','network')}<div class="ho-panel-body">${networkChecks(true)}</div></article>`:''}
+      ${trafficAvailable?`<article class="ho-card ho-panel">${opsHeader('Network activity','activity')}<div class="ho-panel-body">${traffic(true)}</div></article>`:''}
     </div>`;
 }
 
@@ -490,7 +505,7 @@ function detailStorage() {
   const data = state.data.backup;
   const [label, tone] = backupStatus();
   return `${intro('Storage & backups', 'Volume capacity, disk health and backup results.')}
-    <div class="ho-detail-grid"><article class="ho-card ho-panel">${opsHeader('Backup coordinator', 'archive')}<div class="ho-panel-body ho-detailed-backup">
+    <div class="ho-detail-grid">${data.status?`<article class="ho-card ho-panel">${opsHeader('Backup coordinator', 'archive')}<div class="ho-panel-body ho-detailed-backup">
       <div class="ho-detail-row"><span>Latest result</span>${chip(label, tone)}</div>
       ${detailRow('Last run', formatDate(data.lastRun, dateTime))}
       ${detailRow('Last verified backup', formatDate(data.lastSuccess, dateTime))}
@@ -499,25 +514,28 @@ function detailStorage() {
         Number.isFinite(data.retained) && data.retentionAt ? `${data.retained} recorded on ${formatDate(data.retentionAt)}` : '')}
       <p class="ho-panel-note">${data.source ? escapeHTML(data.source) : 'Backup coordinator telemetry unavailable.'}</p>
       ${data.monitorNote ? `<p class="ho-panel-note">${escapeHTML(data.monitorNote)}</p>` : ''}</div></article>
-    <article class="ho-card ho-panel">${opsHeader('Disk health', 'shield')}<div class="ho-panel-body">
-      ${state.data.disks.length ? state.data.disks.map(disk => `<div class="ho-check"><span class="ho-check-icon">${icon('drive', 16)}</span><span>${escapeHTML(disk.name)}<small>${escapeHTML(disk.source)}</small></span>${chip(disk.status === 'bad' ? 'Failed' : disk.status === 'healthy' ? 'Passed' : 'Unavailable', appStatuses[disk.status === 'bad' ? 'down' : disk.status]?.[1] ?? 'muted')}</div>`).join('') : empty(state.loading ? 'Checking SMART' : 'SMART checks unavailable', '', 'drive')}
-      <p class="ho-panel-note">Only drives reported by your collector appear here.</p></div></article></div>
-    <section class="ho-section">${sectionHead('Pools & volumes', 'ZFS datasets share pool capacity.')}
-      ${state.data.storage.length ? `<div class="ho-volume-grid">${state.data.storage.map(volume => `<article class="ho-card ho-volume-card">${volumeRow(volume)}</article>`).join('')}</div>`
-        : `<div class="ho-card">${empty(state.loading ? 'Loading volumes' : 'Storage unavailable', '', 'drive')}</div>`}</section>`;
+    `:''}${state.data.disks.length?`<article class="ho-card ho-panel">${opsHeader('Disk health', 'shield')}<div class="ho-panel-body">
+      ${state.data.disks.map(disk => `<div class="ho-check"><span class="ho-check-icon">${icon('drive', 16)}</span><span>${escapeHTML(disk.name)}<small>${escapeHTML(disk.source)}</small></span>${chip(disk.status === 'bad' ? 'Failed' : disk.status === 'healthy' ? 'Passed' : 'Unavailable', appStatuses[disk.status === 'bad' ? 'down' : disk.status]?.[1] ?? 'muted')}</div>`).join('')}
+      <p class="ho-panel-note">Only drives reported by your collector appear here.</p></div></article>`:''}</div>
+    ${state.data.storage.length?`<section class="ho-section">${sectionHead('Pools & volumes')}
+      <div class="ho-volume-grid">${state.data.storage.map(volume => `<article class="ho-card ho-volume-card">${volumeRow(volume)}</article>`).join('')}</div></section>`:''}`;
 }
 
 function detailActivity() {
   const events = state.eventFilter === 'all' ? state.data.events : state.data.events.filter(event => event.type === state.eventFilter);
   const list = [['all', 'All events'], ['service', 'Services'], ['container', 'Containers'], ['host', 'Hosts'], ['backup', 'Backups']];
+  const timeline=state.data.events.length?`<article class="ho-card ho-panel">${opsHeader('Event timeline', 'activity')}<div class="ho-panel-body">
+    <div class="ho-tabs ho-event-tabs">${list.map(([id, label]) => filterButton(id, label, null, id === state.eventFilter, 'events')).join('')}</div>
+    ${eventRows(events)}</div></article>`:'';
+  const memory=state.data.topRam?.length?ramPanel():'';
+  const processes=state.data.processes.length?`<article class="ho-card ho-panel">${opsHeader('Resource-intensive processes', 'cpu')}<div class="ho-panel-body">
+    <div class="ho-processes"><div class="ho-process-row ho-table-head"><span>Process</span><span>CPU</span><span>RAM</span></div>
+      ${state.data.processes.map(proc => `<div class="ho-process-row"><strong data-tip="${escapeHTML(proc.name)}">${escapeHTML(proc.name)}</strong><span>${metric(proc.cpu)}</span><span>${metric(proc.ram)}</span></div>`).join('')}</div>
+    <p class="ho-panel-note">CPU values come from the reporting host.</p></div></article>`:'';
   return `${intro('System activity', 'Service alerts, container events and resource usage.')}
-    <div class="ho-detail-grid ho-activity-grid"><article class="ho-card ho-panel">${opsHeader('Event timeline', 'activity')}<div class="ho-panel-body">
-    <div class="ho-tabs ho-event-tabs">${list.map(([id, label]) => filterButton(id, label, null, id === state.eventFilter, 'events')).join('')}</div>${eventRows(events)}</div></article>
-    <div class="process-stack">${ramPanel()}<article class="ho-card ho-panel">${opsHeader('Resource-intensive processes', 'cpu')}<div class="ho-panel-body">
-    ${state.data.processes.length ? `<div class="ho-processes"><div class="ho-process-row ho-table-head"><span>Process</span><span>CPU</span><span>RAM</span></div>
-      ${state.data.processes.map(proc => `<div class="ho-process-row"><strong data-tip="${escapeHTML(proc.name)}">${escapeHTML(proc.name)}</strong><span>${metric(proc.cpu)}</span><span>${metric(proc.ram)}</span></div>`).join('')}</div>` :
-      empty(state.loading ? 'Loading processes' : 'Process data unavailable', '', 'terminal')}
-    <p class="ho-panel-note">CPU values come from the reporting host.</p></div></article></div></div>`;
+    <div class="ho-detail-grid ho-activity-grid">${timeline}
+      ${memory||processes?`<div class="process-stack">${memory}${processes}</div>`:''}
+    </div>`;
 }
 
 function operations(){
@@ -552,9 +570,54 @@ function reportDialog(id) {
 }
 
 
+function summaryPanel(pool) {
+  const {network,events}=state.data;
+  const entries=[];
+  function link(page,mark,label,value) {
+    entries.push(`<a href="#${page}" data-nav="${page}">${icon(mark)}<span>${escapeHTML(label)}</span><b>${escapeHTML(value)}</b></a>`);
+  }
+  for(const [key,mark,label] of [['wan','globe','Internet'],['vpn','shield','VPN'],['dns','network','DNS']]){
+    const check=network[key];
+    if(check && (key!=='dns'||!network.wan))link('network',mark,label,(check.label||check.status||'Unknown')+
+      (Number.isFinite(check.latency)?' · '+number.format(check.latency)+' ms':''));
+  }
+  if(pool)link('storage','drive',pool.name||'Storage',bytes(pool.free)+' free');
+  if(events.length){
+    const alerts=activeEvents().length;
+    link('activity','activity','Activity',alerts+(alerts===1?' alert':' alerts'));
+  }
+  return entries.length?`<section class="summary-wrap"><nav class="summary" aria-label="System details">${entries.join('')}</nav></section>`:'';
+}
+
+function availablePages(){
+  const d=state.data;
+  const visible={overview:true,applications:true,infrastructure:nodes.length,
+    network:Object.keys(d.network).length,storage:d.storage.length||d.disks.length||d.backup.status,
+    activity:d.events.length||d.processes.length||d.topRam?.length};
+  return sections.filter(([id])=>visible[id]||state.page===id);
+}
+
+function layoutControls(){
+  return state.panelOrder.map((id,i)=>{
+    const label=visibility.find(item=>item[0]===id)[1];
+    return `<div class="panel-row">
+      <label><input type="checkbox" data-panel="${id}" ${state.hidden.has(id)?'':'checked'}>${label}</label>
+      <select data-width="${id}" aria-label="${label} width">
+        ${[['auto','Auto'],['half','Half'],['full','Full']].map(([value,text])=>
+          `<option value="${value}" ${(state.panelWidths[id]||'auto')===value?'selected':''}>${text}</option>`).join('')}
+      </select>
+      ${[-1,1].map(step=>{
+        const direction=step<0?'up':'down';
+        return `<button type="button" data-move="${id}" data-step="${step}" aria-label="Move ${label} ${direction}"
+          ${state.panelOrder[i+step]?'':'disabled'}>${icon(direction,15)}</button>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+}
+
 function overview() {
-  if (boardNow() || (options.setup && !nodes.length && !state.data.collectedAt)) return appsSection();
-  const {network, storage} = state.data;
+  if (boardNow()) return appsSection();
+  const {storage} = state.data;
   const pool = storage.find(volume => volume.type?.includes('pool')) ?? storage[0];
   const hosts = nodes.map(([id, name, desc, mark]) => {
     const host = state.data.hosts[id] ?? {};
@@ -566,24 +629,20 @@ function overview() {
         `<span class="node-reading"><span class="ho-sr">${key}</span><span data-percent>${hostPercent(value)}</span>${usage(value, id + '-' + key)}</span>`).join('')}
     </button>`;
   }).join('');
-  const alerts = activeEvents().length;
-  const wan = network.wan;
-  const online = wan?.label ?? 'Unavailable';
-  return `<h1 class="ho-sr">Home Ops</h1>
-    ${appsSection()}
-    ${state.hidden.has('summary') ? '' : `<nav class="summary" aria-label="System details">
-      <a href="#network" data-nav="network">${icon('globe')}<span>Internet</span><b>${escapeHTML(online)}${Number.isFinite(wan?.latency) ? ' · ' + number.format(wan.latency) + ' ms' : ''}</b></a>
-      <a href="#network" data-nav="network">${icon('shield')}<span>VPN</span><b>${escapeHTML(network.vpn?.label ?? 'Unavailable')}</b></a>
-      <a href="#storage" data-nav="storage">${icon('drive')}<span>${escapeHTML(pool?.name ?? 'Storage')}</span><b>${pool ? bytes(pool.free) + ' free' : 'Unavailable'}</b></a>
-      <a href="#activity" data-nav="activity">${icon('activity')}<span>Activity</span><b>${state.data.collectedAt ? alerts + (alerts === 1 ? ' alert' : ' alerts') : 'Unavailable'}</b></a>
-    </nav>`}
-    <div class="system-lower">
-      ${state.hidden.has('hosts') ? '' : `<section class="machines"><h2>Hosts</h2>
-        <div class="node-head" aria-hidden="true"><span>Host</span><span>CPU</span><span>RAM</span><span>Disk</span></div>
-        ${hosts}</section>`}
-      ${state.hidden.has('reports') ? '' : reportsSection()}
-      ${state.hidden.has('memory') ? '' : ramPanel()}
-    </div>`;
+  const panels={
+    summary:()=>summaryPanel(pool),
+    hosts:()=>hosts?`<section class="machines"><h2>Hosts</h2>
+      <div class="node-head" aria-hidden="true"><span>Host</span><span>CPU</span><span>RAM</span><span>Disk</span></div>
+      ${hosts}</section>`:'',
+    reports:()=>operations().length?reportsSection():'',
+    memory:()=>state.data.topRam?.length?ramPanel():'',
+    services:()=>sources().length?`<section class="service-panel"><h2>Services</h2>${widgetMarkup()}</section>`:''
+  };
+  const content=state.panelOrder.filter(id=>!state.hidden.has(id)).map(id=>{
+    const width=['half','full'].includes(state.panelWidths[id])?state.panelWidths[id]:'auto';
+    return panels[id]().replace('<section ',`<section data-panel-id="${id}" data-size="${width}" `);
+  }).join('');
+  return `<h1 class="ho-sr">Home Ops</h1>${appsSection()}<div class="system-lower modular">${content}</div>`;
 }
 
 function currentPage() {
@@ -898,7 +957,7 @@ function checkPhotoDay() {
 
 
 function sectionLinks(){
-  return sections.map(([id,label,mark])=>{
+  return availablePages().map(([id,label,mark])=>{
     const symbol=id==='overview'
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 2.8 21 10v9.5a1.5 1.5 0 0 1-1.5 1.5H15v-7H9v7H4.5A1.5 1.5 0 0 1 3 19.5Z"/></svg>'
       : icon(id==='applications'?'grid':mark,18);
@@ -1244,8 +1303,10 @@ function settingsDialog(){
       <label><input type="checkbox" id="all-dots">All</label>
       ${dotTypes.map(([tone, label]) => `<label><input type="checkbox" data-dot="${tone}" ${state.dots[tone] ? 'checked' : ''}><i class="lamp tone-${tone}"></i>${label}</label>`).join('')}
     </fieldset>
-    <fieldset class="overview-controls"><legend>Show on Overview</legend>${visibility.map(([id, name]) =>
-      `<label><input type="checkbox" data-panel="${id}" ${state.hidden.has(id) ? '' : 'checked'}>${name}</label>`).join('')}</fieldset>
+    <div class="panel-editor"><strong>Overview layout</strong>
+      <p>Panels appear when data is available. Widths adapt to smaller screens.</p>
+      <div id="panel-list">${layoutControls()}</div>
+      <button type="button" id="panel-reset">Reset layout</button></div>
     </div>
     <div class="pref-page" id="prefs-background" hidden>
       <div class="photo-preview">
@@ -1274,6 +1335,25 @@ function setupPreferences(dialog){
   const frame=dialog.querySelector('.pref-frame'),nav=frame.querySelector('nav'),heading=frame.querySelector('.pref-detail h2');
   const search=frame.querySelector('.pref-find input'),admin=frame.querySelector('#prefs-admin');
   const back=frame.querySelector('.pref-back');
+  const list=frame.querySelector('#panel-list');
+  list.onchange=e=>{
+    const id=e.target.dataset.width;
+    if(id){state.panelWidths[id]=e.target.value;save();paint();}
+  };
+  list.onclick=e=>{
+    const btn=e.target.closest('[data-move]');
+    if(!btn)return;
+    const {move,step}=btn.dataset, i=state.panelOrder.indexOf(move), j=i+Number(step);
+    if(!state.panelOrder[j])return;
+    [state.panelOrder[i],state.panelOrder[j]]=[state.panelOrder[j],state.panelOrder[i]];
+    list.innerHTML=layoutControls();
+    list.querySelector('[data-width="'+move+'"]').focus();
+    save();paint();
+  };
+  frame.querySelector('#panel-reset').onclick=()=>{
+    state.hidden.clear();state.panelWidths={};state.panelOrder=panelIds.slice();
+    list.innerHTML=layoutControls();save();paint();
+  };
   let active='';
   const filtered=()=>[...nav.querySelectorAll('button:not([hidden])')];
   function go(key,focus=true){
@@ -1351,6 +1431,7 @@ function hostDialog(id) {
     <div class="ho-host-detail-intro"><p>${desc}</p>${chip(label, tone)}</div>
     <div class="ho-host-metrics">${hostMetrics(host, id)}</div>
     ${detailRow('Availability', escapeHTML(host.availability ?? 'Unavailable'))}
+    ${host.lastSeen?detailRow('Last report',formatDate(host.lastSeen,dateTime)):''}
     ${detailRow('Uptime', readableUptime(host.uptime))}
     ${detailRow('Received', rate(host.rx))}
     ${detailRow('Transmitted', rate(host.tx))}
@@ -1380,7 +1461,7 @@ function notificationsDialog() {
 
 function paletteItems() {
   const query = state.paletteQuery.trim().toLowerCase();
-  const pages = sections.map(([id, name, mark]) => ({id, name, mark, kind: 'Page'}));
+  const pages = availablePages().map(([id, name, mark]) => ({id, name, mark, kind: 'Page'}));
   const apps = state.apps.map(app => ({id: app.id, name: app.name, app, kind: 'Application',
     keywords: [appStatus(app)[0], appEditor.groups.find(g=>g[0]===app.category)?.[1], app.category, app.container, app.server].join(' ')}));
   const actions = [
@@ -1547,6 +1628,7 @@ function updateOpenDialog() {
 
 let catalogChecked = 0;
 
+let catalogHosts=[];
 async function refresh(manual = false) {
   if (state.refreshing) return;
   const previous = state.data;
@@ -1562,12 +1644,14 @@ async function refresh(manual = false) {
       const catalog=await read('/api/catalog');
       if(!catalog)throw Error('Catalog unavailable');
       appEditor.catalog(serviceList(catalog.groups));
-      nodes=catalog.hosts.map(h=>[h.id,escapeHTML(h.name),escapeHTML(h.description),h.icon,escapeHTML(h.role)]);
+      catalogHosts=catalog.hosts;
       state.catalogProblem=false;
       catalogChecked=Date.now();
     }
     const payload=await read('/api/telemetry',{includeErrors:true});
     state.data={...emptyTelemetry(),...payload};
+    nodes=[...catalogHosts,...(state.data.managedHosts||[])].map(h=>
+      [h.id,escapeHTML(h.name),escapeHTML(h.description),h.icon,escapeHTML(h.role)]);
     for (const source of sources()) {
       if (!source.link) continue;
       for (const app of state.apps) {
@@ -1576,7 +1660,7 @@ async function refresh(manual = false) {
         state.data.apps[app.id]={status,source:source.name,probe:'Integration · '+source.status};
       }
     }
-    state.problem=state.data.collectedAt || options.demo || (options.setup && !nodes.length) ? '' : 'Waiting for a fresh telemetry snapshot';
+    state.problem=state.data.collectedAt || options.demo || (options.setup && !catalogHosts.length) ? '' : 'Waiting for a fresh telemetry snapshot';
   } catch {
     state.problem = 'The telemetry feed is unavailable';
     state.data = emptyTelemetry();
@@ -1611,6 +1695,7 @@ function click(event) {
   if(action==='weather'||action?.startsWith('wx-')) return weatherUI.action(action,value);
   switch (action) {
 
+    case 'workspace': showWorkspace(); break;
     case 'menu': openDialog('sections'); break;
     case 'palette':
       state.paletteQuery = '';

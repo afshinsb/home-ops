@@ -92,3 +92,22 @@ class PermissionTest(unittest.TestCase):
         self.cookie = owner
         private()
         self.assertEqual(json.loads(self.request('/api/guest',200))['apps'], [])
+
+    def test_agent_api(self):
+        from collect import destination, send
+        self.request('/api/hosts',401,kind='hosts')
+        self.request('/agent.py',401)
+        self.request('/api/hosts',401,{},'hosts')
+        self.request('/api/access/pair',200,dict(code=self.auth.issue(False),password=secrets.token_urlsafe()))
+        self.request('/agent.py',200)
+        catalog = json.loads(self.request('/api/hosts',200,kind='hosts'))
+        change = dict(op='add',name='Workshop',revision=catalog['revision'])
+        result = json.loads(self.request('/api/hosts',200,change,'hosts'))
+        self.request('/api/hosts',409,change,'hosts')
+        sample = dict(cpu=9,ram=40,disk=50,uptime=180,rx=5,tx=10)
+        self.request('/api/agent',403,sample)
+        send(destination(self.base),result['token'],sample)
+        data = json.loads(self.request('/api/telemetry',200))
+        self.assertEqual(data['hosts'][result['id']]['ram'],40)
+        self.assertNotIn(result['token'],json.dumps(data))
+        self.assertNotIn(result['token'].encode(),self.request('/api/export',200,kind='backup'))

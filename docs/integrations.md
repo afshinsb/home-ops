@@ -36,7 +36,7 @@ Pre-create the readable file. For example, a Jellyfin installation might use the
 
 Supply the matching environment variable to the server through your private runtime or secret manager. Do not put its value in Compose, the source list, the browser or your repository. Users with access to the Docker daemon or the server process may see environment variables. Use dedicated restricted credentials where the provider supports them.
 
-Start with `docker compose -f compose.install.yaml -f compose.services.yaml up -d` or restart your Python dashboard after changing sources. A mounted file takes precedence over the environment list. Open **All apps → Workspace → Services**. Select **Add** beside a reviewed destination to add the shortcut. Source tiles appear in the main overview. Choose **Refresh list** to reread the latest dashboard results. A service may take a minute to appear.
+Start with `docker compose -f compose.install.yaml -f compose.services.yaml up -d` or restart your Python dashboard after changing sources. A mounted file takes precedence over the environment list. Open **All apps → Workspace → Services**. Select reviewed destinations, choose a category and click **Add selected**. Source tiles appear in the main overview. Choose **Refresh list** to reread the latest dashboard results. A service may take a minute to appear.
 
 Each ID starts with a lowercase letter and uses up to 32 lowercase letters, digits or underscores. Keep IDs stable. The optional credential variable is `HOME_OPS_KEY_` followed by the uppercase ID. The API base URL can include a path prefix. A link is a separate, optional browser destination. A matching saved shortcut can show the integration status. Existing HTTP checks and telemetry take precedence.
 
@@ -65,6 +65,10 @@ labels:
   homeops.name: Media library
   homeops.url: https://media.example.org/
 ```
+
+The manager also understands `homepage.href` and `homepage.name`. Set `homeops.hide: "true"` to exclude a container. An explicit URL takes priority.
+
+To suggest unlabeled apps, set **Docker web origin** to a browser-reachable scheme and hostname, for example `https://apps.example.org`. This is separate from the read-only Docker API address. The dashboard uses published TCP mappings for running containers on common internal web ports. It never probes inferred destinations. Verify the protocol, hostname and port yourself. Use explicit labels for unusual ports or reverse proxy paths. Leave the origin blank to use labels only. Server-managed JSON sources can set `webOrigin` instead.
 
 An administrator reviews links before adding them. Recognized names and URLs suggest local icons. You can change those icons with **Edit apps**. Guest access is a separate permission.
 

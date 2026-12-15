@@ -38,10 +38,13 @@ def address(value):
 
 
 def validate_source(item):
-    require(isinstance(item, dict) and item.keys() <= {'id','name','type','url','link','fields'})
+    require(isinstance(item, dict) and item.keys() <= {'id','name','type','url','link','fields','webOrigin'})
     require(identifier(item['id']) and re.fullmatch('[a-z][a-z0-9_]{0,31}',item['id']))
     require(item['type'] in PATHS and isinstance(item['name'],str) and 0 < len(item['name']) <= 60)
     address(item['url'])
+    if 'webOrigin' in item:
+        origin = address(item['webOrigin'])
+        require(item['type']=='docker' and origin.port is None and origin.path in ('','/'))
     if 'link' in item:
         address(item['link'])
     if item['type']=='json':
@@ -114,25 +117,53 @@ def metrics(source, data):
     return values
 
 
+def docker_links(row, origin):
+    """Use the configured Docker inventory only. Explicit links take priority."""
+    labels = row.get('Labels') or {}
+    if not isinstance(labels,dict) or labels.get('homeops.hide') == 'true':
+        return
+    names = row.get('Names')
+    fallback = names[0] if isinstance(names,list) and names else 'Container'
+    name = (labels.get('homeops.name') or labels.get('homepage.name') or
+            labels.get('com.docker.compose.service') or fallback)
+    if not isinstance(name, str) or not name.strip('/ '):
+        return
+    name = name.strip('/ ')[:60]
+    for field in ('homeops.url','homepage.href'):
+        if field in labels:
+            try:
+                address(labels[field])
+            except ValueError:
+                return
+            yield name, labels[field]
+            return
+    if not origin or row.get('State') != 'running':
+        return
+    # Port mappings are suggestions only. Never connect to inferred destinations.
+    for mapping in row.get('Ports') or []:
+        if not isinstance(mapping,dict) or mapping.get('Type') != 'tcp':
+            continue
+        private, public = mapping.get('PrivatePort'), mapping.get('PublicPort')
+        if private not in (80,443,3000,5000,8000,8080,8096,8123,8443,8888,9000):
+            continue
+        if type(public) is int and 0 < public < 65536:
+            yield name, origin.rstrip('/') + ':' + str(public) + '/'
+
+
 def discover(source, rows):
     apps = []
     if source.get('link'):
         apps.append(dict(name=source['name'], href=source['link'], kind=source['type']))
     if source['type']=='docker':
+        seen = {a['href'] for a in apps}
         for row in rows:
-            labels = row.get('Labels') or {}
-            if not isinstance(labels,dict) or 'homeops.url' not in labels:
-                continue
-            link = labels['homeops.url']
-            try:
-                address(link)
-            except ValueError:
-                continue
-            name = labels.get('homeops.name') or labels.get('com.docker.compose.service') or 'Container'
-            if isinstance(name,str):
-                apps.append(dict(name=name[:60],href=link,kind='docker'))
-            if len(apps) >= 32:
-                break
+            for name, link in docker_links(row,source.get('webOrigin')):
+                if link in seen:
+                    continue
+                seen.add(link)
+                apps.append(dict(name=name,href=link,kind='docker'))
+                if len(apps) >= 32:
+                    return apps
     return apps
 
 

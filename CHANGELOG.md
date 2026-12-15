@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.6.0
+
+- Start with shortcuts, service integrations or monitored machines. The overview and navigation adapt to available data.
+- Use **Workspace → Hosts** to register, rename or remove up to 64 agents and replace individual keys. [Agent guide](docs/agents.md)
+- Report resource usage from Linux with Python alone, or from Windows and macOS with psutil. Overdue readings clear after 45 seconds.
+- Reorder, hide and resize overview panels from **Settings → Overview & Status**.
+- Review and import multiple Docker shortcuts from labels or opt-in published web port suggestions.
+- Use `compose.preview.yaml` for a separate preview on port 8160. Back up the full volume before upgrading an installation.
+
 ## v1.5.2
 
 - App icons use smaller status dots without outlines.

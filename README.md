@@ -12,7 +12,7 @@
 
 ![HOME OPS in dark mode with four groups of apps, network status, host meters and backup checks](docs/overview.png)
 
-<p align="center"><sub>Works offline &nbsp; · &nbsp; Python 3.11+ &nbsp; · &nbsp; Standard library only &nbsp; · &nbsp; Docker on AMD64 and ARM64</sub></p>
+<p align="center"><sub>Works offline &nbsp; · &nbsp; Python 3.11+ &nbsp; · &nbsp; Standard-library server &nbsp; · &nbsp; Docker on AMD64 and ARM64</sub></p>
 
 ## Try it
 
@@ -29,6 +29,34 @@ On Windows, use `py -3 server.py --demo` for the last command. Prefer Docker? Ru
 Open **[127.0.0.1:8080](http://127.0.0.1:8080/)** and look for the **Demo** badge. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> or <kbd>⌘</kbd> + <kbd>K</kbd> and search for **Cinema**. Select **Cedar** to inspect a host or **Backups** to see the evidence behind a report.
 
 ## Take a tour
+
+### Start with the setup you have
+
+<table><tr>
+<td width="50%" valign="top"><img src="docs/first-run.png" width="100%" alt="Choose shortcuts, services or machines in the first-run wizard"></td>
+<td width="50%" valign="top">
+
+**Shortcuts** work without Docker services or monitoring. Create your own categories in **Edit apps**.
+
+**Services** can show metrics, discover Docker apps and import the shortcuts you select.
+
+**Hosts** connects up to 64 agents. [Set up an agent](docs/agents.md) on Linux, Windows or macOS.
+
+All three are available from the same workspace. These choices are available in an installed dashboard. The demo uses fictional data.
+
+</td></tr></table>
+
+### Arrange the overview
+
+In **Settings → Overview & Status**, move panels up or down and choose automatic, half or full width. Turn off panels you do not need. Panels without a data source stay hidden. The layout adapts to your phone.
+
+<details>
+<summary>See the layout editor and Docker import</summary>
+
+<img width="35%" src="docs/panel-layout.png" alt="Overview layout settings on a phone">
+<img width="58%" src="docs/discovery.png" alt="Choosing two Docker shortcuts to import">
+
+</details>
 
 ### From the server rack to your phone
 
@@ -83,7 +111,7 @@ In an installed workspace, choose **All apps → Workspace**. Give your dashboar
 
 **Services**
 
-In v1.5.2, choose **Services → Add service** to [connect a service](docs/integrations.md) or map numeric fields from a JSON API. Review shortcuts discovered from Docker labels before adding them.
+Choose **Services → Add service** to [connect a service](docs/integrations.md) or map numeric fields from a JSON API. Review shortcuts discovered from Docker labels before adding them.
 
 - **Infrastructure** · Docker, Proxmox
 - **Media** · Jellyfin, Plex
@@ -100,7 +128,7 @@ Export your shared configuration, restore it or undo the last restore. [What the
 </table>
 
 <details>
-<summary><strong>See the integration manager in v1.5.2</strong></summary>
+<summary><strong>See the integration manager</strong></summary>
 
 <img src="docs/service-manager.png" width="460" alt="Workspace service editor for a Jellyfin library with an optional shortcut and private API key">
 
@@ -108,42 +136,36 @@ Export your shared configuration, restore it or undo the last restore. [What the
 
 ## Install HOME OPS
 
-### Docker Compose · v1.5.2
+### Try v1.6.0 alongside an existing installation
 
-Run these commands in a new folder with Docker Compose and Linux containers. The [installer](compose.install.yaml) pulls [HOME OPS from GHCR](https://github.com/afshinsb/home-ops/pkgs/container/home-ops) and selects AMD64 or ARM64 automatically.
+Use the source ZIP or an offline image from this build. The [preview Compose file](compose.preview.yaml) uses port **8160** and a separate volume named `home-ops-preview-profile`. It will not pick up an existing standard profile.
+
+From the extracted source folder, run the following commands. If you downloaded a prebuilt image, replace the first command with `docker load -i home-ops-1.6.0-linux-amd64.tar.gz`. Use the `arm64` archive on Apple Silicon and 64-bit Raspberry Pi systems.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/afshinsb/home-ops/94166eeaa772184744cd46ef3f5dff88f806f672/compose.install.yaml -o compose.install.yaml
+docker build -t home-ops:1.6.0 .
+docker compose -f compose.preview.yaml up -d --wait
+docker compose -f compose.preview.yaml exec dashboard python server.py --pair
+```
+
+Open [the preview](http://127.0.0.1:8160/), enter the one-time code and choose a password. Stop the preview with `docker compose -f compose.preview.yaml down`. This keeps the preview volume.
+
+### Standard installation and upgrades
+
+Back up the profile volume before upgrading. The [standard installer](compose.install.yaml) uses port **8080** and the existing `home-ops-profile` volume. For this build, set `HOME_OPS_IMAGE=home-ops:1.6.0` in the Compose project's local `.env` after building or loading the image. This selects your local image without requiring a registry release.
+
+```sh
 docker compose -f compose.install.yaml up -d --wait
 docker compose -f compose.install.yaml exec dashboard python server.py --pair
 ```
 
-Open [HOME OPS](http://127.0.0.1:8080/), enter the one-time code and create your admin password. Choose your theme and layout, then add your first app. Keep the loopback binding. Back up the `home-ops-profile` volume before upgrades. It stores your settings, apps, wallpaper and any service credentials you enter.
+Pair only on a new installation. Existing admins sign in with their current password. Open [HOME OPS](http://127.0.0.1:8080/). Keep the loopback binding. Read the [backup and upgrade guide](docs/guide.md#persistent-installation) before changing a working installation.
 
-<details>
-<summary><strong>Build locally or use an offline image</strong></summary>
-
-To build the current checkout without GHCR, run these commands in the repository folder.
-
-```sh
-docker build -t home-ops:1.5.2 .
-HOME_OPS_IMAGE=home-ops:1.5.2 docker compose -f compose.install.yaml up -d --wait
-docker compose -f compose.install.yaml exec dashboard python server.py --pair
-```
-
-To keep using the local build, put `HOME_OPS_IMAGE=home-ops:1.5.2` in your local `.env` beside the Compose file.
-
-For the [v1.5.1 offline release](https://github.com/afshinsb/home-ops/releases/tag/v1.5.1), download its own Compose file, the image for your architecture and its checksum. After verification, run `docker load -i home-ops-1.5.1-linux-amd64.tar.gz` (use `arm64` for ARM), then run the Compose and pairing commands above. v1.5.1 uses server-managed integrations.
-
-</details>
-
-**Upgrading from v1.3?** Back up the volume first. The first sign-in requires terminal access. Open **Settings** to manage guest links, passwords and sessions. [Administration and recovery](docs/guide.md#administration)
-
-Prefer Python? From the [v1.5.2 source ZIP](https://github.com/afshinsb/home-ops/archive/94166eeaa772184744cd46ef3f5dff88f806f672.zip) or your checkout run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
+Prefer Python? In the extracted source folder run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
 
 [Automatic HTTP checks](docs/guide.md#automatic-health-checks) · [Upgrades and backups](docs/guide.md#persistent-installation) · [Check for updates](docs/guide.md#about-and-updates)
 
-The optional collector requires Linux. [Docker setup and private data](docs/guide.md#docker-compose) · [Changelog](CHANGELOG.md)
+The file-based collector requires Linux. The reporting agent also supports Windows and macOS with psutil. [Docker setup and private data](docs/guide.md#docker-compose) · [Changelog](CHANGELOG.md)
 
 ## Arrange your apps
 
@@ -157,7 +179,7 @@ The installer shares one layout. Demo and classic catalog mode default to browse
 
 ## Connect your machine
 
-For an optional file-based catalog with host telemetry, stop the demo with **Ctrl C**. Copy the starter file once, then edit the example link in `local/catalog.json`.
+For agent reporting, start with [Workspace → Hosts](docs/agents.md). For an optional file-based catalog with host telemetry, stop the demo with **Ctrl C**. Copy the starter file once, then edit the example link in `local/catalog.json`.
 
 ```sh
 mkdir -p local

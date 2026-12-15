@@ -27,9 +27,16 @@ def validate(section, data):
     if section == 'preferences':
         require(data.keys() <= set(('manualTransparency windowTransparency windowPhoto surface photoMode '
                 'monochrome strength blur theme typeface accentFamily shape iconSize spacingX spacingY '
-                'contentWidth dots start launcher labels hidden newTabs spacing density accent accentByTheme showUp').split()))
+                'contentWidth dots start launcher labels hidden panelOrder panelWidths newTabs spacing density accent accentByTheme showUp').split()))
         for key, value in data.items():
-            if key == 'hidden':
+            if key in ('panelOrder','panelWidths'):
+                allowed = {'hosts','reports','memory','services','summary'}
+                if key == 'panelOrder':
+                    require(isinstance(value,list) and len(value)==len(allowed) and set(value)==allowed)
+                else:
+                    require(isinstance(value,dict) and set(value)<=allowed and
+                            all(width in ('auto','half','full') for width in value.values()))
+            elif key == 'hidden':
                 require(isinstance(value, list) and all(map(identifier, value)))
             elif key in ('dots', 'accentByTheme'):
                 require(isinstance(value, dict) and all(identifier(k) and

@@ -4,6 +4,7 @@ from http.cookies import SimpleCookie, CookieError
 import sys
 from src.access import Access, Denied, shareable
 from src.integrations import Integrations
+from src.hosts import Hosts
 import os
 from src.health import HealthChecks
 from src.profile_store import Profile, read_change, same_origin, photo_request
@@ -18,7 +19,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
-VERSION = "1.5.2"
+VERSION = "1.6.0"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -287,9 +288,10 @@ def serve(args):
     except (ValueError, KeyError, TypeError, RecursionError):
         raise SystemExit('Check the server integration configuration against docs/integrations.md') from None
     options['workspace'] = bool(profile and not args.demo)
+    hosts = Hosts(profile.file.parent/'agents.json', config['hosts']) if options['workspace'] else None
     auth_js = 'const accessStyles=' + json.dumps((src/'access.css').read_text(encoding='utf-8')) + ';\n' + (src/'access.js').read_text(encoding='utf-8')
     scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps('\n'.join((src/name).read_text(encoding='utf-8') for name in ('styles.css','workspace.css')))+';', auth_js]
-    scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','sync.js','weather.js','editor.js','setup.js','workspace.js','dashboard.js')]
+    scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','sync.js','weather.js','editor.js','setup.js','hosts.js','workspace.js','dashboard.js')]
     bundle = ("(async () => {\n'use strict';\n"+'\n'.join(scripts)+'\n})();').encode()
     entry = ("(() => {\n'use strict';\n" + auth_js +
              '\nentryPage();})();').encode()
@@ -349,7 +351,22 @@ def serve(args):
         def send_json(self, data):
             self.reply(json.dumps(data, allow_nan=False).encode(), 'application/json')
 
+        def agent(self):
+            # Agent requests never use browser cookies or admin sessions.
+            auth = self.headers.get('Authorization', '')
+            if (self.headers.get('Host') not in allowed or 'Origin' in self.headers or
+                    'Cookie' in self.headers or not auth.startswith('Bearer ')):
+                return self.send_error(403)
+            try:
+                if not hosts.submit(auth[7:], read_change(self, 2048)):
+                    return self.send_error(401)
+                return self.send_json({'ok': True})
+            except (TypeError, ValueError, RecursionError, OSError):
+                return self.send_error(400)
+
         def do_POST(self):
+            if hosts and self.path == '/api/agent':
+                return self.agent()
             if self.headers.get('Host') not in allowed or not same_origin(self):
                 return self.send_error(403)
             kind = self.headers.get('X-Home-Ops')
@@ -362,6 +379,14 @@ def serve(args):
                     return self.send_json(result)
                 if not profile or (access and not access.signed_in(self.session())):
                     return self.send_error(401)
+                if hosts and self.path == '/api/hosts' and kind == 'hosts':
+                    change = read_change(self, 4096)
+                    if not access.can_edit(self.session()):
+                        return self.send_error(428)
+                    result = hosts.change(change)
+                    if result is None:
+                        return self.send_error(409)
+                    return self.send_json(result)
                 if options['workspace'] and self.path == '/api/connections' and kind == 'connections':
                     change = read_change(self)
                     if not access.can_edit(self.session()):
@@ -416,12 +441,18 @@ def serve(args):
                 return self.send_error(401)
             if path == '/custom.js':
                 return self.reply(bundle, 'text/javascript; charset=utf-8')
+            if hosts and path == '/api/hosts' and self.headers.get('X-Home-Ops') == 'hosts':
+                return self.send_json(hosts.catalog())
+            if hosts and path == '/agent.py':
+                return self.reply((ROOT/'collect.py').read_bytes(), 'application/octet-stream')
             if options['workspace'] and path == '/api/connections' and self.headers.get('X-Home-Ops') == 'connections':
                 return self.send_json(integrations.catalog())
             if path == '/api/catalog':
                 return self.send_json(config)
             if path == '/api/telemetry':
                 data = readings()
+                if hosts:
+                    hosts.merge(data)
                 if integrations.sources:
                     data['integrations'] = integrations.read()
                 return self.send_json(data)

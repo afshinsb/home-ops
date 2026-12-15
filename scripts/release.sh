@@ -12,7 +12,7 @@ mkdir -p dist
 name="home-ops-$version"
 git archive --format=zip --prefix="$name/" -o "dist/$name.zip" HEAD -- \
   README.md LICENSE CHANGELOG.md CONTRIBUTING.md server.py collect.py Dockerfile .dockerignore .gitignore \
-  compose.yaml compose.local.yaml compose.install.yaml src docs examples tests
+  compose.yaml compose.local.yaml compose.install.yaml compose.preview.yaml src docs examples tests
 (cd dist && sha256sum "$name.zip" > "$name.zip.sha256")
 awk -v title="## $tag" '/^## /{show=($0==title); next} show' CHANGELOG.md > dist/notes.md
 test -s dist/notes.md

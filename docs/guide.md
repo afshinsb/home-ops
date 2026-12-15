@@ -43,7 +43,7 @@ The Docker installer keeps access data in `/data/access` inside the persistent v
 
 ## Persistent installation
 
-Use the prebuilt image and Compose file from the [installation guide](../README.md#install-home-ops). For an offline archive, verify its SHA-256 checksum before loading. The wizard appears on a new, empty workspace. Choose a theme and launcher style, then add a shortcut or select **Skip app**. Use **All apps → Edit apps** to make changes.
+Use the prebuilt image and Compose file from the [installation guide](../README.md#install-home-ops). For an offline archive, verify its SHA-256 checksum before loading. The wizard appears on a new, empty workspace. Choose shortcuts, services or [host monitoring](agents.md), then select a theme and launcher style. You can use all three paths later. Use **All apps → Edit apps** to make changes.
 
 If port 8080 is busy, add `HOME_OPS_PORT=8081` to a local `.env` beside the Compose file and open `http://127.0.0.1:8081/`.
 
@@ -57,7 +57,7 @@ Open **All apps → Workspace → Backup** in the shared installer. **Export JSO
 
 To restore, select a trusted HOME OPS JSON export and choose **Import & restore**. Confirm replacement of the shared profile. The server checks the format and validates every section before writing. **Undo last restore** swaps the current profile with the previous one. This is one recovery point. Keep downloaded copies for older versions.
 
-The export excludes account data, guest permissions, integration configuration, telemetry, wallpaper binaries and the base catalog. Keep separate backups of the volume and server files for full disaster recovery. Restore the matching catalog and source IDs before importing a configuration on another installation. Existing permissions remain bound to their approved URLs on that installation.
+The export excludes account data, guest permissions, integration configuration, agent registrations, telemetry, wallpaper binaries and the base catalog. Keep separate backups of the volume and server files for full disaster recovery. Restore the matching catalog and source IDs before importing a configuration on another installation. Existing permissions remain bound to their approved URLs on that installation.
 
 See [Services and dashboards](integrations.md) for connector setup and custom widgets.
 
@@ -211,4 +211,4 @@ Inside Docker the server listens on all container interfaces. Compose publishes 
 
 ### Verify the download
 
-Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.5.1.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
+Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.6.0.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.

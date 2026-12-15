@@ -2,10 +2,10 @@ FROM python:3.13-slim
 LABEL org.opencontainers.image.source="https://github.com/afshinsb/home-ops"
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-COPY server.py LICENSE ./
+COPY server.py collect.py LICENSE ./
 COPY src/*.js src/*.css ./src/
 ENV HOME_OPS_ACCESS_DIR=/data/access
-COPY src/access.py src/profile_store.py src/health.py src/integrations.py ./src/
+COPY src/hosts.py src/access.py src/profile_store.py src/health.py src/integrations.py ./src/
 RUN mkdir /data && chown 10001:10001 /data
 COPY examples/catalog.json examples/telemetry.json ./examples/
 USER 10001:10001

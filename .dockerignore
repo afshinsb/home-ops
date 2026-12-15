@@ -13,3 +13,6 @@
 !examples/catalog.json
 !examples/telemetry.json
 !LICENSE
+
+!src/hosts.py
+!collect.py
