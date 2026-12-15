@@ -97,8 +97,8 @@ const appEditor = (() => {
     const title = (old?'Edit ':'New ')+(group?'category':'app');
     return dialogTitle(title,group?'folder':'grid')+`<form class="ho-dialog-body layout-form" data-kind="${group?'group':'app'}" data-old="${esc(old?.id||'')}">
       <label>Name<input name="label" maxlength="60" required autocomplete="off" value="${esc(item.name)}"></label>
-      ${group?'':`<label>URL<input type="url" name="link" placeholder="https://example.org" value="${esc(item.href||'')}" ${old&&!old.href?'':'required'}></label>
-      <label>Description<input name="description" maxlength="120" value="${esc(item.description)}"></label>
+      ${group?'':`<label>URL<input type="url" name="link" list="health-targets" placeholder="https://example.org" value="${esc(item.href||'')}" ${old&&!old.href?'':'required'}></label>
+      ${healthOptions()}<label>Description<input name="description" maxlength="120" value="${esc(item.description)}"></label>
       <label>Category<select name="group">${draft.groups.map(g=>`<option value="${g.id}" ${g.id===category?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label>`}
       <label>Position<input type="number" name="position" min="1" placeholder="Last" value="${index<0?'':index+1}"></label>
       <fieldset><legend>Icon</legend><div class="layout-icons">${Object.keys(icons).map(mark=>`<label><input type="radio" name="symbol" value="${mark}" aria-label="${esc(mark)}" ${item.icon===mark?'checked':''}>${icon(mark,17)}</label>`).join('')}</div></fieldset>
@@ -390,7 +390,7 @@ const appEditor = (() => {
     });
   }
   return {
-    install, unlock, toolbar, rows, editor,
+    install, unlock, toolbar, rows, editor, defaults, uid,
     restore(value) { restore(value); apply(); },
     catalog(apps) { source=apps; apply(); },
     leave() { if (draft) lock(false); },

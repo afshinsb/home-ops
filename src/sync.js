@@ -11,7 +11,7 @@ function localSection(section) {
   try { return JSON.parse(localStorage.getItem(profileKeys[section])); } catch { return null; }
 }
 function readSection(section) {
-  return profile[section]?.value ?? localSection(section);
+  return profile[section]?.value ?? (options.setup && options.shared ? null : localSection(section));
 }
 async function getProfile(retry=true) {
   try { return await fetchProfile(); }
@@ -38,6 +38,7 @@ async function writeSection(section, value, seed=false) {
   profile[section]=await response.json();
 }
 function remember(section,value) {
+  if (options.setup) return;
   try { localStorage.setItem(profileKeys[section],JSON.stringify(value)); }
   catch (error) { if (!options.shared) throw error; }
 }
@@ -67,7 +68,7 @@ function saveSection(section,value) {
 }
 function flushProfile() { for (const key of profilePending.keys()) flushSection(key); }
 async function syncProfile() {
-  const busy=()=>document.hidden || state.modal || appEditor.editing || profilePending.size || photoBusy;
+  const busy=()=>document.getElementById('ho-setup')?.open || document.hidden || state.modal || appEditor.editing || profilePending.size || photoBusy;
   if (syncing || busy()) return;
   syncing=true;
   const before=JSON.stringify(profile);
@@ -94,7 +95,7 @@ if (options.shared) {
   try {
     profile=await getProfile();
     // A new browser with defaults must never replace an existing profile.
-    if (profile.migrate) {
+    if (profile.migrate && !options.setup) {
       for (const section of Object.keys(profileKeys)) {
         const local=localSection(section);
         if (!profile[section] && local) {

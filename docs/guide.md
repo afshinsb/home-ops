@@ -2,6 +2,30 @@
 
 [Back to the overview](../README.md) · [Starter catalog](../examples/starter.json) · [Complete example snapshot](../examples/telemetry.json)
 
+## Persistent installation
+
+Use the prebuilt image and Compose file from the [installation guide](../README.md#install-home-ops). Verify the image against its SHA-256 checksum before loading. The wizard appears on a new, empty workspace. Choose a theme and launcher style, then add a shortcut or select **Skip app**. Use **All apps → Edit apps** to make changes.
+
+If port 8080 is busy, add `HOME_OPS_PORT=8081` to a local `.env` beside the Compose file and open `http://127.0.0.1:8081/`.
+
+The installer uses a named volume, `home-ops-profile`, mounted at `/data`. Keep the Compose file and local environment settings. To back up the dashboard, stop it with `docker compose -f compose.install.yaml stop`, export the volume using Docker Desktop or your volume backup tool, then run `docker compose -f compose.install.yaml start`. Preserve the volume when replacing containers. Upgrade by loading the next image and running the matching Compose file with `up -d`. Keep the prior image and Compose file for rollback. Run only one server per profile.
+
+Python setup stores the profile under `local/profiles`. Copy the directory with the server stopped. When upgrading a classic installation, preserve the catalog, profiles and command flags. To move browser-only settings to a server profile first, follow [Shared profile](#shared-profile) in classic mode before enabling `--setup`. Use the same profile directory and photo mode.
+
+## Automatic health checks
+
+Approve up to 32 exact HTTP or HTTPS links in `HOME_OPS_HEALTH_URLS`. Use addresses reachable from the dashboard server. In Docker, localhost means the container. Omit credentials, query parameters and fragments. The list is visible to dashboard users. Only approve endpoints safe to read repeatedly.
+
+For the installer, put a line like this in a local `.env` beside the Compose file and run `docker compose -f compose.install.yaml up -d` from that directory.
+
+```text
+HOME_OPS_HEALTH_URLS=https://media.example.org/,https://photos.example.org/
+```
+
+With Python, set the environment variable before starting the server. Select a listed URL or enter it in the app editor. Save with **Done**. Classic catalog links also work. Browser-only shortcuts are invisible to the server. Remove a URL and recreate the container to stop checking it.
+
+While the dashboard is open, matching saved links are checked about once a minute. A fresh telemetry entry for the same ID takes precedence. Checks use HEAD with a four-second socket timeout and retry with GET for 405 or 501. Redirects are never followed. Green means a response of 2xx, 3xx, 401 or 403. Amber indicates other HTTP errors. Red means the server could not connect, including TLS errors. These checks measure reachability. They cannot verify login, backup success or application contents. Select a status dot for details.
+
 ## Catalog
 
 Start with the [starter file](../examples/starter.json) in `local/catalog.json`. The server reads it at startup. Restart the Python server and reload the browser after editing. Use `--port 8081` if 8080 is busy.
@@ -24,7 +48,7 @@ Start with the [starter file](../examples/starter.json) in `local/catalog.json`.
 
 - Keep IDs stable and unique within hosts and within apps. Use 1–48 letters, digits, hyphens or underscores. The included collector uses the host ID `local`.
 - Choose `media`, `storage`, `admin` or `tools`. Each group contains a `services` array. See [the demo catalog](../examples/catalog.json) for all four.
-- Choose a glyph from [registry.js](../src/registry.js). Supply a plain HTTP or HTTPS URL or omit `href` for a detail view. The server does not probe your URLs. A link alone carries no health information.
+- Choose a glyph from [registry.js](../src/registry.js). Supply a plain HTTP or HTTPS URL or omit `href` for a detail view. Only operator-approved links qualify for automatic checks.
 
 ## Launcher editor
 
@@ -32,7 +56,7 @@ The lock prevents accidental moves. Anyone using this browser profile can unlock
 
 Choose **Done** before switching pages. Cancel, Escape outside a dialog, changing sections or reloading discards unsaved edits. In browser-only mode, clearing site data removes custom shortcuts. Keep credentials and signed URLs out of the editor.
 
-Catalog apps keep their original IDs, including after renaming or moving. Their health indicators still describe the original service check even if you change the shortcut URL. Browser-created links have no automatic health probe. Use the catalog and telemetry feed for shared apps with service checks. Removing a shortcut affects only this layout.
+Catalog apps keep their original IDs, including after renaming or moving. Their health indicators still describe the original service check even if you change the shortcut URL. Shared shortcuts can use [automatic health checks](#automatic-health-checks). Removing a shortcut affects only this layout.
 
 ## Telemetry
 
@@ -95,7 +119,7 @@ python3 server.py --weather --photos
 
 ## About and updates
 
-Open Settings and select the small info icon beside its title. About shows the version, creator credit and a link to GitHub releases. Start the server with `--updates` to compare versions when About opens. The server requests the latest stable tag from GitHub, caches a successful response for 15 minutes and never installs updates. Without this flag, the link is available without an automatic request.
+Open Settings and select the small info icon beside its title. About shows the version, creator credit and a link to GitHub releases. Select **Check now** to compare the installed version with GitHub and see the check time. This bypasses the automatic cache. Manual checks within 15 seconds share a result. Start the server with `--updates` to also compare versions when About opens. The server requests the latest stable tag from GitHub, caches a successful response for 15 minutes and never installs updates. Without this flag, the link is available without an automatic request.
 
 ## Shared profile
 
@@ -138,4 +162,4 @@ Inside Docker the server listens on all container interfaces. Compose publishes 
 
 ### Verify the download
 
-Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.2.1.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
+Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.3.0.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.

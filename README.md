@@ -16,6 +16,21 @@
 
 <p align="center"><sub>Fictional demo workspace &nbsp; · &nbsp; Python 3.11+ &nbsp; · &nbsp; Standard library only &nbsp; · &nbsp; Works offline</sub></p>
 
+## Install HOME OPS
+
+Download **compose.install.yaml** and a prebuilt image from [v1.3.0](https://github.com/afshinsb/home-ops/releases/tag/v1.3.0). Choose **amd64** for Intel or AMD and **arm64** for Apple Silicon or a 64-bit Raspberry Pi. Docker Desktop should use Linux containers.
+
+```sh
+docker load -i home-ops-1.3.0-linux-amd64.tar.gz
+docker compose -f compose.install.yaml up -d
+```
+
+Use the arm64 filename on ARM. Open [HOME OPS](http://127.0.0.1:8080/), choose your theme and layout, and add your first app. The volume `home-ops-profile` keeps settings, apps and wallpaper across container replacements. Everyone with access can edit this instance. Keep the loopback binding.
+
+Prefer Python? From the release ZIP run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. No catalog file is required.
+
+[Automatic HTTP checks](docs/guide.md#automatic-health-checks) · [Upgrades and backups](docs/guide.md#persistent-installation) · [Check for updates](docs/guide.md#about-and-updates)
+
 ## Try it
 
 [Download the latest release](https://github.com/afshinsb/home-ops/releases/latest) and extract the ZIP, or clone this repository. Open a terminal in the extracted folder and choose one option.
@@ -27,7 +42,7 @@
 | Docker Compose on Linux AMD64 or ARM64 | `docker compose up --build` |
 | Docker Desktop on macOS or Windows | Use Linux containers and the same Compose command |
 
-The image builds locally. ARM64 includes 64-bit Raspberry Pi OS. Only the optional collector requires Linux. [Docker setup and private data](docs/guide.md#docker-compose) · [Changelog](CHANGELOG.md)
+The demo image builds locally. ARM64 includes 64-bit Raspberry Pi OS. Only the optional collector requires Linux. [Docker setup and private data](docs/guide.md#docker-compose) · [Changelog](CHANGELOG.md)
 
 
 Open **[127.0.0.1:8080](http://127.0.0.1:8080/)** in a modern browser. The **Demo** badge means every reading comes from the bundled example. You can explore without an account, API key, or running services.
@@ -68,11 +83,11 @@ Choose **All apps → Edit apps**, hold a shortcut for half a second, or right-c
 - **Tap an icon** to change its name, link, description, symbol, category or position. Use **+ App** and **+ Category** to add your own.
 - **Done** saves and locks. **Cancel** discards the edits. To restore the original catalog, unlock, select the reset arrow twice, then choose **Done**.
 
-By default each browser keeps its layout. For [one shared profile](docs/guide.md#shared-profile), add `--profile-dir local/profiles` to the server command. The demo and local workspace have separate layouts. [Learn how the editor handles links and health checks](docs/guide.md#launcher-editor).
+The installer shares one layout. Demo and classic catalog mode default to browser storage. For [one shared profile](docs/guide.md#shared-profile), add `--profile-dir local/profiles` to the server command. The demo and local workspace have separate layouts. [Learn how the editor handles links and health checks](docs/guide.md#launcher-editor).
 
 ## Make it yours
 
-For a Python installation, stop the demo with **Ctrl C**. Copy the starter file once, then edit the example link in `local/catalog.json`.
+For an optional file-based catalog with host telemetry, stop the demo with **Ctrl C**. Copy the starter file once, then edit the example link in `local/catalog.json`.
 
 ```sh
 mkdir -p local

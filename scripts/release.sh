@@ -12,12 +12,15 @@ mkdir -p dist
 name="home-ops-$version"
 git archive --format=zip --prefix="$name/" -o "dist/$name.zip" HEAD -- \
   README.md LICENSE CHANGELOG.md server.py collect.py Dockerfile .dockerignore .gitignore \
-  compose.yaml compose.local.yaml src docs examples tests
+  compose.yaml compose.local.yaml compose.install.yaml src docs examples tests
 (cd dist && sha256sum "$name.zip" > "$name.zip.sha256")
 awk -v title="## $tag" '/^## /{show=($0==title); next} show' CHANGELOG.md > dist/notes.md
 test -s dist/notes.md
 if [[ "${1:-}" == "--publish" ]]; then
   [[ "$(git rev-parse "refs/tags/$tag^{commit}")" == "$(git rev-parse HEAD)" ]]
+  for arch in amd64 arm64; do
+    (cd dist && sha256sum -c "$name-linux-$arch.tar.gz.sha256")
+  done
   gh release create "$tag" --verify-tag --title "HOME OPS $tag" \
-    --notes-file dist/notes.md "dist/$name.zip" "dist/$name.zip.sha256"
+    --notes-file dist/notes.md compose.install.yaml dist/*.tar.gz dist/*.tar.gz.sha256 "dist/$name.zip" "dist/$name.zip.sha256"
 fi

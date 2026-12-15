@@ -50,8 +50,34 @@ jobs:
           export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
           docker compose -f compose.yaml -f compose.local.yaml up -d --wait --wait-timeout 90
           curl -fsS http://127.0.0.1:8080/api/catalog | python3 -c 'import json,sys; assert json.load(sys.stdin)["hosts"][0]["id"]=="local"'
+      - name: Verify the persistent installation and prepare the native image
+        run: |
+          image=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q dashboard)")
+          docker compose down
+          version=$(python3 -c 'from server import VERSION; print(VERSION)')
+          docker tag "$image" "home-ops:$version"
+          docker compose -f compose.install.yaml up -d --wait --wait-timeout 90
+          curl -fsS -H 'X-Home-Ops: profile' -H 'Origin: http://127.0.0.1:8080' \
+            -H 'Content-Type: application/json' -d '{"section":"preferences","revision":0,"value":{"theme":"paper"}}' \
+            http://127.0.0.1:8080/api/profile
+          docker compose -f compose.install.yaml up -d --force-recreate --wait --wait-timeout 90
+          curl -fsS -H 'X-Home-Ops: profile' http://127.0.0.1:8080/api/profile | python3 -c 'import json,sys; assert json.load(sys.stdin)["preferences"]["value"]["theme"]=="paper"'
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            name="home-ops-$version-linux-$(dpkg --print-architecture).tar.gz"
+            docker save "home-ops:$version" | gzip -1 > "$name"
+            sha256sum "$name" > "$name.sha256"
+          fi
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: image-${{ matrix.os }}
+          path: home-ops-*.tar.gz*
+          if-no-files-found: error
+          retention-days: 2
       - if: always()
-        run: docker compose down
+        run: |
+          docker compose down
+          docker compose -f compose.install.yaml down
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -65,7 +91,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Publish versioned source archive and SHA-256
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: dist
+          pattern: image-*
+          merge-multiple: true
+      - name: Publish source, Docker images and checksums
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/release.sh --publish

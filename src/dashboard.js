@@ -101,7 +101,7 @@ function appearance(saved) {
     photoMode: photoModes.some(([mode]) => mode === saved.photoMode) ? saved.photoMode : 'fixed',
     monochrome: saved.monochrome === true,
     typeface: typefaces.some(([key]) => key === saved.typeface) ? saved.typeface : 'apple',
-    dots: Object.fromEntries(dotTypes.map(([tone]) => [tone, saved.dots?.[tone] ?? (tone !== 'good' || saved.showUp === true)])),
+    dots: Object.fromEntries(dotTypes.map(([tone]) => [tone, saved.dots?.[tone] ?? (tone !== 'good' || saved.showUp === true || options.setup)])),
     newTabs: saved.newTabs === true,
     hidden: new Set(Array.isArray(saved.hidden) ? saved.hidden : []),
     start: sections.some(([id]) => id === saved.start) ? saved.start : 'overview',
@@ -248,6 +248,11 @@ function health() {
   if (state.loading) return ['Checking systems', 'muted'];
   if (state.problem) return ['Telemetry unavailable', 'muted'];
   if (Object.values(state.data.apps).some(app=>['down','offline','degraded'].includes(app.status)) || ['bad','warn'].includes(state.data.backup.status))return ['Attention needed','warn'];
+  if (options.setup && !nodes.length && !state.data.collectedAt) {
+    const checked=state.apps.filter(a=>['healthy','reachable'].includes(state.data.apps[a.id]?.status));
+    if (checked.length) return [checked.length+' of '+state.apps.length+' apps reachable',checked.length===state.apps.length?'good':'info'];
+    return ['No app results yet','muted'];
+  }
   if (hosts.some(host => host.status === 'offline')) return ['Host offline', 'bad'];
   if (alerts.length || hosts.some(host => host.status === 'degraded') ||
       Object.values(state.data.network).some(check => check?.status === 'degraded')) return ['Attention needed', 'warn'];
@@ -544,6 +549,7 @@ function reportDialog(id) {
 
 
 function overview() {
+  if (options.setup && !nodes.length && !state.data.collectedAt) return appsSection();
   const {network, storage} = state.data;
   const pool = storage.find(volume => volume.type?.includes('pool')) ?? storage[0];
   const hosts = nodes.map(([id, name, desc, mark]) => {
@@ -1026,6 +1032,9 @@ function aboutWindow() {
       <div class="about-release" role="status">
         <a href="${release}" target="_blank" rel="noopener noreferrer">View releases on GitHub</a>
       </div>
+      <div class="release-tools">
+        <span></span><button type="button" data-action="check-now">Check now</button>
+      </div>
     </div>
   </dialog>`;
 }
@@ -1033,15 +1042,24 @@ function aboutWindow() {
 async function showAbout() {
   const dialog=document.getElementById('ho-about');
   dialog.showModal();
-  if (!options.updates) return;
+  if (options.updates) await checkRelease(dialog);
+}
+
+async function checkRelease(dialog, manual=false) {
+  const button=dialog.querySelector('[data-action=check-now]');
+  if (button.disabled) return;
+  button.disabled=true;
+  const stamp=dialog.querySelector('.release-tools span');
+  stamp.textContent='';
   const row=dialog.querySelector('.about-release');
   const link=row.querySelector('a');
   row.dataset.status='checking';
   link.textContent='Checking for updates…';
   try {
-    const response=await fetch('/api/release',{headers:{'X-Home-Ops':'release'},signal:AbortSignal.timeout(6500)});
+    const response=await fetch('/api/release',{headers:{'X-Home-Ops':manual?'release-now':'release'},signal:AbortSignal.timeout(6500)});
     if (!response.ok) throw Error();
-    const {latest,newer}=await response.json();
+    const {latest,newer,checkedAt}=await response.json();
+    if (checkedAt) stamp.textContent='Checked '+new Date(checkedAt).toLocaleTimeString();
     if (!/^v\d+\.\d+\.\d+$/.test(latest) || typeof newer!=='boolean') throw Error();
     row.dataset.status=newer?'new':'current';
     link.textContent=newer ? `Update available · ${latest} ↗` : 'Up to date';
@@ -1049,7 +1067,7 @@ async function showAbout() {
   } catch {
     row.dataset.status='unknown';
     link.textContent='Check unavailable · View releases ↗';
-  }
+  } finally { button.disabled=false; }
 }
 
 function dialogTitle(title, mark, tabs = '') {
@@ -1502,7 +1520,7 @@ async function refresh(manual = false) {
     }
     const payload=await read('/api/telemetry',{includeErrors:true});
     state.data={...emptyTelemetry(),...payload};
-    state.problem=state.data.collectedAt || options.demo ? '' : 'Waiting for a fresh telemetry snapshot';
+    state.problem=state.data.collectedAt || options.demo || (options.setup && !nodes.length) ? '' : 'Waiting for a fresh telemetry snapshot';
   } catch {
     state.problem = 'The telemetry feed is unavailable';
     state.data = emptyTelemetry();
@@ -1549,6 +1567,7 @@ function click(event) {
       openDialog(action);
       break;
     case 'about': showAbout(); break;
+    case 'check-now': checkRelease(document.getElementById('ho-about'),true); break;
     case 'about-close': document.getElementById('ho-about').close(); break;
     case 'settings':
     case 'notifications':
@@ -1603,7 +1622,7 @@ function click(event) {
 }
 
 function keydown(event) {
-  if (document.getElementById('ho-about')?.open) return;
+  if (document.getElementById('ho-about')?.open || document.getElementById('ho-setup')?.open) return;
   const navItem=event.target.closest?.('.section-sheet a');
   if(navItem){
     const links=[...navItem.parentNode.children], i=links.indexOf(navItem), n=links.length;
@@ -1916,7 +1935,9 @@ function mount() {
   });
   if (Object.keys(saved).length && !Object.hasOwn(saved, 'spacingX')) save();
   paint();
-  refresh();
+  refresh().then(()=>{
+    if (options.setup && !profileIssue && !profile.launcher && catalogChecked && !state.apps.length) setupWizard(root);
+  });
   root.toggleAttribute('data-monochrome',state.monochrome);
   if(options.weather){
   weatherUI.refresh();

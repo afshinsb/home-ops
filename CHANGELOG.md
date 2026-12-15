@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3.0
+
+**Set up your first dashboard in the browser.**
+
+- Download the prebuilt Linux image for amd64 or arm64 and **compose.install.yaml**. Follow the [installation steps](https://github.com/afshinsb/home-ops/blob/v1.3.0/README.md#install-home-ops). Python users can run `python3 server.py --setup`.
+- Pick a theme and launcher layout, then add your first shortcut. The server keeps your settings, wallpaper and app order across browsers and restarts.
+- Configure `HOME_OPS_HEALTH_URLS` to automatically check approved app links while the dashboard is open.
+- Open **Settings → About → Check now** for a fresh release check and timestamp. Updates are never installed automatically.
+
+Existing demo and catalog commands still work. Back up local files and profiles before upgrading. Keep this shared, unauthenticated dashboard private. [Configuration and upgrades](https://github.com/afshinsb/home-ops/blob/v1.3.0/docs/guide.md#persistent-installation).
+
 ## v1.2.1
 
 **A cleaner launcher and smoother drag and drop.**

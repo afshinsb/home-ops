@@ -3,6 +3,7 @@
 !src/
 !src/*.js
 !src/profile_store.py
+!src/health.py
 !src/styles.css
 !examples/
 !examples/catalog.json

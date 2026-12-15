@@ -1,5 +1,7 @@
 """Local dashboard. No static directory or arbitrary file routes."""
 import argparse
+import os
+from src.health import HealthChecks
 from src.profile_store import Profile, read_change, same_origin, photo_request
 from datetime import datetime, timezone
 from http.client import HTTPSConnection, HTTPException
@@ -12,7 +14,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
-VERSION = "1.2.1"
+VERSION = "1.3.0"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -33,26 +35,31 @@ _release_lock = Lock()
 _release_cache = (0, None)
 
 
-def release_status():
+def release_status(force=False):
     global _release_cache
     with _release_lock:
         until, result = _release_cache
-        if monotonic() < until:
-            return result
+        if monotonic() < until and (not force or monotonic() < result['retryAt']):
+            return {k:v for k,v in result.items() if k != 'retryAt'}
         try:
-            info = read_json(HTTPSConnection('api.github.com', timeout=4),
-                             '/repos/afshinsb/home-ops/releases/latest',
-                             {'User-Agent': 'HOME-OPS', 'Accept': 'application/vnd.github+json'})
-            tag = info.get('tag_name') if isinstance(info, dict) else None
-            if not isinstance(tag, str) or not re.fullmatch(r'v[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}', tag):
-                raise ValueError('Missing stable version')
-            result = {'latest': tag, 'newer': tuple(map(int, tag[1:].split('.'))) >
-                      tuple(map(int, VERSION.split('.')))}
-            _release_cache = monotonic() + 900, result
+            result = latest_release()
         except (ValueError, OSError, HTTPException):
             result = {'unavailable': True}
-            _release_cache = monotonic() + 60, result
+        ttl = 60 if result.get('unavailable') else 900
+        result['checkedAt'] = datetime.now(timezone.utc).isoformat()
+        _release_cache = monotonic() + ttl, dict(result, retryAt=monotonic()+15 if force else 0)
         return result
+
+
+def latest_release():
+    info = read_json(HTTPSConnection('api.github.com', timeout=4),
+                     '/repos/afshinsb/home-ops/releases/latest',
+                     {'User-Agent': 'HOME-OPS', 'Accept': 'application/vnd.github+json'})
+    tag = info.get('tag_name') if isinstance(info, dict) else None
+    if not isinstance(tag, str) or not re.fullmatch(r'v[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}', tag):
+        raise ValueError('Missing stable version')
+    return {'latest': tag, 'newer': tuple(map(int, tag[1:].split('.'))) >
+            tuple(map(int, VERSION.split('.')))}
 
 
 def read_json(connection, path, headers=None):
@@ -249,7 +256,10 @@ def snapshot(path, demo=False):
 
 def serve(args):
     folder = ROOT / ('examples' if args.demo else 'local')
-    config = catalog(folder/'catalog.json')
+    path = folder/'catalog.json'
+    config = {'hosts': [], 'groups': []} if args.setup and not path.exists() else catalog(path)
+    if args.setup and not args.profile_dir:
+        args.profile_dir = folder/'profiles'
     profile = None
     if args.profile_dir:
         def provider(previous, preferred):
@@ -260,12 +270,16 @@ def serve(args):
             return studio(previous)
         namespace = ('demo' if args.demo else 'local') + ('-photos' if args.photos else '-studio')
         profile = Profile(args.profile_dir / namespace, provider)
-    options = dict(updates=args.updates, shared=bool(profile), version=VERSION, demo=args.demo, weather=args.weather, photos=args.photos)
+    checks = HealthChecks('' if args.demo else os.getenv('HOME_OPS_HEALTH_URLS', ''))
+    options = dict(setup=args.setup, healthUrls=list(checks.urls), updates=args.updates, shared=bool(profile), version=VERSION, demo=args.demo, weather=args.weather, photos=args.photos)
     src = ROOT/'src'
     scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps((src/'styles.css').read_text(encoding='utf-8'))+';']
-    scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','sync.js','weather.js','editor.js','dashboard.js')]
+    scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','sync.js','weather.js','editor.js','setup.js','dashboard.js')]
     bundle = ("(async () => {\n'use strict';\n"+'\n'.join(scripts)+'\n})();').encode()
-    allowed = {f'{host}:{args.port}' for host in ('localhost','127.0.0.1')}
+    ports = {args.port}
+    if args.container:
+        ports.add(int(os.getenv('HOME_OPS_PORT', args.port)))
+    allowed = {f'{host}:{port}' for host in ('localhost','127.0.0.1') for port in ports}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -321,12 +335,18 @@ def serve(args):
             if path == '/api/catalog':
                 return self.send_json(config)
             if path == '/api/telemetry':
-                return self.send_json(snapshot(folder/'telemetry.json',args.demo))
+                data = snapshot(folder/'telemetry.json',args.demo)
+                if checks.urls:
+                    launcher = profile.read().get('launcher', {}).get('value', {}) if profile else {}
+                    checks.merge(data, config, launcher)
+                return self.send_json(data)
             kind = self.headers.get('X-Home-Ops')
+            if path == '/api/release' and kind == 'release-now' and not query:
+                return self.send_json(release_status(force=True))
             if path == '/api/release' and kind == 'release' and args.updates:
                 return self.send_json(release_status())
             if profile and path == '/api/profile' and kind == 'profile':
-                return self.send_json(dict(profile.read(), migrate=True))
+                return self.send_json(dict(profile.read(), migrate=not args.setup))
             if path == '/api/weather' and kind == 'weather' and args.weather:
                 try:
                     data = weather(query)
@@ -361,7 +381,9 @@ if __name__ == '__main__':
     parser.add_argument('--port',type=int,default=8080)
     parser.add_argument('--container', action='store_true',
                         help='Listen on all interfaces inside a container. Publish on loopback only.')
-    parser.add_argument('--demo',action='store_true',help='Read fictional examples only')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--setup', action='store_true', help='Set up a persistent launcher in the browser')
+    mode.add_argument('--demo',action='store_true',help='Read fictional examples only')
     parser.add_argument('--updates', action='store_true', help='Check GitHub releases when About opens')
     parser.add_argument('--photos',action='store_true',help='Allow remote backgrounds from Picsum')
     parser.add_argument('--weather',action='store_true',help='Enable city search and forecasts from Open-Meteo')

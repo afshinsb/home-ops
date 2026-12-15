@@ -1364,14 +1364,14 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops #ho-dialog .ho-about-button:is(:hover,:focus-visible),
 #home-ops #ho-about button:is(:hover,:focus-visible){opacity:1;background:var(--hover);color:var(--text)}
 #home-ops #ho-dialog .ho-dialog-head:has(.settings-tabs)>div:first-child{flex:none}
-#home-ops #ho-about{
+#home-ops #ho-setup,#home-ops #ho-about{
   width:min(296px,calc(100% - 24px));max-height:calc(80dvh - 20px);padding:0;
   border-radius:22px;border:1px solid var(--rim);color:var(--text);
   background:linear-gradient(155deg,#ffffff0d,transparent 55%),var(--tint);
   backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost);box-shadow:0 20px 55px -15px var(--lift)
 }
 #home-ops[data-solid-popovers] #ho-about{background:var(--card);backdrop-filter:none}
-#home-ops #ho-about::backdrop{background:#12151d42;backdrop-filter:blur(5px)}
+#home-ops #ho-setup::backdrop,#home-ops #ho-about::backdrop{background:#12151d42;backdrop-filter:blur(5px)}
 #home-ops .about-body{position:relative;text-align:center;padding:24px 16px 0}
 #home-ops #ho-about button{position:absolute;top:9px;right:9px}
 #home-ops .about-mark{
@@ -1391,3 +1391,27 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops .about-release[data-status=new] a::before{background:var(--aqua)}
 #home-ops #ho-about a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
 @media(prefers-reduced-motion:no-preference){#home-ops #ho-about[open]{animation:glass-in .18s ease-out}}
+
+#home-ops .release-tools{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-size:10px;padding:0 0 12px}
+#home-ops .release-tools span:empty{display:none}
+#home-ops #ho-about .release-tools button{position:static;display:inline-block;width:auto;height:26px;padding:0 10px;border-radius:16px;background:var(--hover);color:var(--aqua);font:inherit;font-weight:600}
+#home-ops #ho-about .release-tools button:disabled{opacity:.6}
+#home-ops #ho-setup{width:min(428px,calc(100% - 24px));background:var(--card);max-height:94dvh}
+#home-ops #ho-setup form{max-height:none;padding:clamp(16px,5vw,28px);gap:14px}
+#home-ops #ho-setup .setup-brand{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.12em;font-weight:700}
+#home-ops #ho-setup .about-mark{width:34px;height:34px;border-radius:10px;margin:0}
+#home-ops #ho-setup svg{width:19px;height:19px}
+#home-ops #ho-setup .setup-brand small{margin-left:auto;font-variant-numeric:tabular-nums}
+#home-ops #ho-setup h2{font-size:24px;letter-spacing:-.035em;margin:5px 0 0}
+#home-ops #ho-setup section:not([hidden]){display:grid;gap:14px;min-width:0}
+#home-ops #ho-setup section[hidden]{display:none}
+#home-ops #ho-setup :is(p,small){color:var(--muted);font-size:12px;line-height:1.5;margin:0;overflow-wrap:anywhere}
+#home-ops #ho-setup fieldset{display:flex;gap:6px}
+#home-ops #ho-setup legend,#home-ops #ho-setup section>label{font-size:12px;font-weight:550;display:grid;gap:6px;min-width:0}
+#home-ops #ho-setup fieldset label{position:relative;flex:1;display:grid;justify-items:center;gap:6px;cursor:pointer;border:1px solid var(--edge);border-radius:12px;padding:12px 0;font-size:11px}
+#home-ops #ho-setup fieldset input{position:absolute;opacity:0}
+#home-ops #ho-setup label:has(:checked){color:var(--aqua);background:color-mix(in srgb,var(--aqua) 9%,transparent);border-color:var(--aqua)}
+#home-ops #ho-setup fieldset label:has(:focus-visible){outline:2px solid var(--aqua)}
+#home-ops #ho-setup .layout-actions{margin:6px 0 0;justify-content:flex-end}
+#home-ops #setup-back{margin-right:auto}
+#home-ops #ho-setup [role=alert]:empty{display:none}

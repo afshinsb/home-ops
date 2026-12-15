@@ -3,11 +3,12 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY server.py LICENSE ./
 COPY src/*.js src/styles.css ./src/
-COPY src/profile_store.py ./src/
+COPY src/profile_store.py src/health.py ./src/
+RUN mkdir /data && chown 10001:10001 /data
 COPY examples/catalog.json examples/telemetry.json ./examples/
 USER 10001:10001
 EXPOSE 8080
 STOPSIGNAL SIGINT
 HEALTHCHECK --interval=10s --timeout=5s --start-period=5s CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/catalog', timeout=3).close()"]
 ENTRYPOINT ["python", "server.py", "--container"]
-CMD ["--demo"]
+CMD ["--setup", "--profile-dir", "/data"]
