@@ -7,7 +7,7 @@ import socket
 import subprocess
 import sys
 import tempfile
-import time
+from threading import Thread
 import unittest
 
 from src.access import Access
@@ -26,17 +26,19 @@ class PermissionTest(unittest.TestCase):
         self.cookie = ''
         proc = subprocess.Popen([sys.executable, 'server.py', '--setup', '--port', str(self.port),
                                  '--access-dir', str(folder/'access'), '--profile-dir', str(folder/'profile')],
-                                cwd=Path(__file__).resolve().parents[1])
+                                cwd=Path(__file__).resolve().parents[1], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(proc.stdout.close)
         self.addCleanup(proc.wait, timeout=10)
         self.addCleanup(proc.terminate)
-        for _ in range(100):
-            self.assertIsNone(proc.poll())
-            try:
-                self.request('/mark.svg', 200)
-                return
-            except ConnectionError:
-                time.sleep(.05)
-        self.fail('Startup timeout')
+        # The server flushes its startup line after binding the socket. On macOS
+        # a connection made before that point can time out instead of refusing.
+        lines = []
+        reader = Thread(target=lambda: lines.append(proc.stdout.readline()), daemon=True)
+        reader.start()
+        reader.join(timeout=90)
+        self.assertFalse(reader.is_alive(), 'Server did not report readiness within 90 seconds')
+        self.assertIn(self.base, lines[0], 'Server exited before binding its socket')
+        self.request('/mark.svg', 200)
 
     def request(self, path, expected, payload=None, kind='access', origin=None):
         conn = HTTPConnection('127.0.0.1', self.port, timeout=10)
