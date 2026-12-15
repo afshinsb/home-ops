@@ -108,19 +108,38 @@ Export your shared configuration, restore it or undo the last restore. [What the
 
 ## Install HOME OPS
 
-Download **compose.install.yaml** and a prebuilt image from [v1.5.1](https://github.com/afshinsb/home-ops/releases/tag/v1.5.1). Choose **amd64** for Intel or AMD and **arm64** for Apple Silicon or a 64-bit Raspberry Pi. Docker Desktop should use Linux containers.
+### Docker Compose · v1.5.2
+
+Run these commands in a new folder with Docker Compose and Linux containers. The [installer](compose.install.yaml) pulls [HOME OPS from GHCR](https://github.com/afshinsb/home-ops/pkgs/container/home-ops) and selects AMD64 or ARM64 automatically.
 
 ```sh
-docker load -i home-ops-1.5.1-linux-amd64.tar.gz
-docker compose -f compose.install.yaml up -d
+curl -fsSL https://raw.githubusercontent.com/afshinsb/home-ops/94166eeaa772184744cd46ef3f5dff88f806f672/compose.install.yaml -o compose.install.yaml
+docker compose -f compose.install.yaml up -d --wait
 docker compose -f compose.install.yaml exec dashboard python server.py --pair
 ```
 
-Use the arm64 filename on ARM. Open [HOME OPS](http://127.0.0.1:8080/), enter the one-time code from your terminal and create your admin password. Choose your theme and layout, then add your first app. The volume `home-ops-profile` keeps settings, apps and wallpaper across container replacements. Keep the loopback binding.
+Open [HOME OPS](http://127.0.0.1:8080/), enter the one-time code and create your admin password. Choose your theme and layout, then add your first app. Keep the loopback binding. Back up the `home-ops-profile` volume before upgrades. It stores your settings, apps, wallpaper and any service credentials you enter.
+
+<details>
+<summary><strong>Build locally or use an offline image</strong></summary>
+
+To build the current checkout without GHCR, run these commands in the repository folder.
+
+```sh
+docker build -t home-ops:1.5.2 .
+HOME_OPS_IMAGE=home-ops:1.5.2 docker compose -f compose.install.yaml up -d --wait
+docker compose -f compose.install.yaml exec dashboard python server.py --pair
+```
+
+To keep using the local build, put `HOME_OPS_IMAGE=home-ops:1.5.2` in your local `.env` beside the Compose file.
+
+For the [v1.5.1 offline release](https://github.com/afshinsb/home-ops/releases/tag/v1.5.1), download its own Compose file, the image for your architecture and its checksum. After verification, run `docker load -i home-ops-1.5.1-linux-amd64.tar.gz` (use `arm64` for ARM), then run the Compose and pairing commands above. v1.5.1 uses server-managed integrations.
+
+</details>
 
 **Upgrading from v1.3?** Back up the volume first. The first sign-in requires terminal access. Open **Settings** to manage guest links, passwords and sessions. [Administration and recovery](docs/guide.md#administration)
 
-Prefer Python? From the release ZIP run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
+Prefer Python? From the [v1.5.2 source ZIP](https://github.com/afshinsb/home-ops/archive/94166eeaa772184744cd46ef3f5dff88f806f672.zip) or your checkout run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
 
 [Automatic HTTP checks](docs/guide.md#automatic-health-checks) · [Upgrades and backups](docs/guide.md#persistent-installation) · [Check for updates](docs/guide.md#about-and-updates)
 
