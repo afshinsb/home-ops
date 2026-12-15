@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 284" width="1200" height="284" role="img" aria-labelledby="title">
+<title id="title">HOME OPS — A quiet home screen for a busy homelab.</title>
+<defs>
+  <radialGradient id="sky" cx="76%" cy="68%" r="70%" gradientTransform="translate(0 -0.68) scale(1 2)">
+    <stop stop-color="#ffbf81"/><stop offset=".2" stop-color="#986c75"/><stop offset=".42" stop-color="#42517a"/><stop offset=".78" stop-color="#1c2a49"/><stop offset="1" stop-color="#101930"/>
+  </radialGradient>
+  <radialGradient id="halo"><stop stop-color="#fff3a4" stop-opacity=".8"/><stop offset="1" stop-color="#ff9f57" stop-opacity="0"/></radialGradient>
+  <path id="pine" d="M0 0l-7 22 4-2-9 18 6-3-10 19 8-3-13 22 18-3v10h6V70l18 3L8 51l8 3L6 35l6 3-9-18 4 2Z"/>
+  <path id="star" d="M0-6 1-1 6 0 1 1 0 6-1 1-6 0-1-1Z"/>
+  <clipPath id="edges"><rect width="1200" height="284" rx="24"/></clipPath>
+</defs>
+<g clip-path="url(#edges)">
+<path fill="url(#sky)" d="M0 0H1200V284H0Z"/>
+<g fill="#fcdfbc">
+  <use href="#star" x="610" y="78"/><use href="#star" x="1074" y="54"/><use href="#star" x="184" y="38"/>
+  <path stroke="#fff" stroke-linecap="round" stroke-width="2.5" d="M60 59h0m253-31h0m99 32h0m96-21h0m53 74h0m100-80h0m31 50h0m68-24h0m101-27h0m93 39h0m59-48h0m123 60h0m39-49h0M585 132h0M115 233h0M734 110h0"/>
+</g>
+<circle cx="910" cy="153" r="157" fill="url(#halo)"/>
+<circle cx="910" cy="153" r="55" fill="#ffdc9d"/>
+<path fill="#776681" d="m490 238 221-100 47 17 48-28 72 43 27-10 30 11 105-72 38 20 122-54v219H490Z"/>
+<path fill="#41496e" d="m420 260 225-65 101-28 46 19 23-4 63 24 132-61 43 8 96-54 51-18v203H420Z"/>
+<path fill="#253355" d="m0 240 228-24 149 15 119-19 99-33 86 17 49 18 135 17 143-38 192-73v164H0Z"/>
+<g fill="#131e38">
+<use href="#pine" transform="translate(980 150) scale(.68)"/><use href="#pine" transform="translate(955 169) scale(.5)"/>
+<use href="#pine" transform="translate(1117 108) scale(.93)"/><use href="#pine" transform="translate(1156 85) scale(1.3)"/>
+<path d="M0 253Q200 214 431 252T872 216Q1040 170 1200 165V284H0Z"/>
+<path d="M1000 198v-39l29-24 29 24v39Z"/><path fill="#202944" d="m1029 135 48-2 26 23-45 3Z"/><path d="m1058 159 40-3v35h-40Z"/>
+<path stroke="#ffd598" stroke-width="4" fill="none" d="m995 163 34-29 33 28"/>
+<path fill="#ffce87" d="M1013 165h11v11h-11zm17 0h12v22h-12zm38-2h7v10h-7zm13 0h7v10h-7z"/>
+</g>
+<g fill="#0b142a">
+<use href="#pine" transform="translate(629 191) scale(.88)"/><use href="#pine" transform="translate(659 166) scale(1.25)"/><use href="#pine" transform="translate(697 210) scale(.7)"/>
+<use href="#pine" transform="translate(1188 110) scale(1.7)"/><use href="#pine" transform="translate(1140 162) scale(1.2)"/>
+<path d="M0 271Q226 230 550 249T952 270L1200 192V284H0Z"/>
+</g>
+<g transform="translate(68 76) scale(2.25)" fill="none" stroke="#ffd398" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 16 18 4l14 12v14H4Z"/><path d="M11 18h14M11 24h14" stroke-dasharray="1 5 9"/>
+</g>
+<g font-family="Arial, sans-serif" fill="#fff">
+<text x="168" y="143" font-size="76" font-weight="bold" letter-spacing="3">HOME <tspan fill="#ffd398">OPS</tspan></text>
+<text x="76" y="196" font-size="26" fill="#e4eafa">A quiet home screen for a busy homelab.</text>
+</g></g></svg>

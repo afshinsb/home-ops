@@ -1,20 +1,103 @@
 <div align="center">
-  <img src="docs/mark.svg" width="64" alt="">
-  <h1>HOME OPS</h1>
+  <img src="docs/banner.svg" width="100%" alt="HOME OPS — A quiet home screen for a busy homelab.">
+  <p><strong>A self-hosted dashboard for your apps, servers and backups.</strong><br>
+  Launch a service, check a host or see when your last backup passed verification.</p>
   <p>
     <a href="https://github.com/afshinsb/home-ops/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/afshinsb/home-ops?style=flat-square&amp;color=346681"></a>
     <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-48705b?style=flat-square"></a>
     <a href="https://github.com/afshinsb/home-ops/actions/workflows/release.yml"><img alt="Build and tests" src="https://github.com/afshinsb/home-ops/actions/workflows/release.yml/badge.svg?branch=main"></a>
   </p>
-  <p><strong>A quiet home screen for a busy homelab.</strong></p>
-  <p>Launch an app, spot a struggling host, or see when a backup last passed verification.</p>
-  <p><sub>Designed and built by <a href="https://github.com/afshinsb">Afshin Saberi (@afshinsb)</a></sub></p>
-  <p><a href="#try-it">Try it</a> &nbsp; · &nbsp; <a href="#make-it-yours">Connect your machine</a> &nbsp; · &nbsp; <a href="docs/guide.md">Configuration guide</a></p>
+  <p><strong><a href="#try-it">Try the demo</a> &nbsp; · &nbsp; <a href="#install-home-ops">Install</a> &nbsp; · &nbsp; <a href="#take-a-tour">Screenshots</a> &nbsp; · &nbsp; <a href="docs/integrations.md">Integrations</a> &nbsp; · &nbsp; <a href="docs/guide.md">Guide</a></strong></p>
 </div>
 
-![Dark desktop overview with a grouped launcher, network summary, host meters, operations and memory usage](docs/overview.png)
+![HOME OPS in dark mode with four groups of apps, network status, host meters and backup checks](docs/overview.png)
 
-<p align="center"><sub>Fictional demo workspace &nbsp; · &nbsp; Python 3.11+ &nbsp; · &nbsp; Standard library only &nbsp; · &nbsp; Works offline</sub></p>
+<p align="center"><sub>Works offline &nbsp; · &nbsp; Python 3.11+ &nbsp; · &nbsp; Standard library only &nbsp; · &nbsp; Docker on AMD64 and ARM64</sub></p>
+
+## Try it
+
+The demo uses fictional apps and readings. You can explore it without an account, API keys or running services.
+
+```sh
+git clone https://github.com/afshinsb/home-ops.git
+cd home-ops
+python3 server.py --demo
+```
+
+On Windows, use `py -3 server.py --demo` for the last command. Prefer Docker? Run `docker compose up --build` from the project folder. You can also [download and extract the release ZIP](https://github.com/afshinsb/home-ops/releases/latest).
+
+Open **[127.0.0.1:8080](http://127.0.0.1:8080/)** and look for the **Demo** badge. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> or <kbd>⌘</kbd> + <kbd>K</kbd> and search for **Cinema**. Select **Cedar** to inspect a host or **Backups** to see the evidence behind a report.
+
+## Take a tour
+
+### From the server rack to your phone
+
+Open the four squares beside the logo and choose **Infrastructure** to compare hosts. **Running** means a process is present. **Healthy** means a check passed. HOME OPS clears stale readings when a feed stops updating.
+
+<table>
+<tr>
+<td width="75%" valign="top"><strong>Infrastructure · Light</strong><br><br><img width="100%" src="docs/hosts.png" alt="CPU, memory, storage and traffic for three example hosts"></td>
+<td width="25%" valign="top"><strong>Dock · Paper</strong><br><br><img width="100%" src="docs/mobile.png" alt="A compact mobile launcher with 21 app shortcuts"></td>
+</tr>
+</table>
+
+### Make it yours
+
+Search Settings for a theme, icon shape or layout. Try a compact dock on your phone or wide shelves with category labels on a desktop.
+
+<table>
+<tr>
+<td width="74%" valign="top"><strong>Desktop settings</strong><br><br><img width="100%" src="docs/appearance.png" alt="Appearance settings with Dark, Light and Paper themes and accent colors"></td>
+<td width="26%" valign="top"><strong>Mobile settings</strong><br><br><img width="100%" src="docs/settings-mobile.png" alt="Searchable settings grouped by category on mobile"></td>
+</tr>
+</table>
+
+## Decide what guests see
+
+In **Settings → Guest Permissions**, filter by category, select several apps and set their access together. Choose **Preview** to see exactly what you’re sharing before saving. Guests can open approved links and see any status indicators you share. Your editor and reports stay private.
+
+<table>
+<tr>
+<td width="57%" valign="top"><strong>Guest permissions</strong><br><br><img width="100%" src="docs/administration.png" alt="Cinema, Radio and Photos shared as links with other apps private"></td>
+<td width="43%" valign="top"><strong>Guest launcher</strong><br><br><img width="100%" src="docs/guests.png" alt="Guest view with only the three approved apps"></td>
+</tr>
+</table>
+
+<details>
+<summary><strong>See the admin sign-in screen</strong></summary>
+
+![HOME OPS sign-in with password recovery and a link back to shared apps](docs/welcome.png)
+
+Manage active browsers in **Settings → Sessions**. [Administration and recovery](docs/guide.md#administration)
+</details>
+
+## Build a dashboard
+
+<table>
+<tr>
+<td width="61%" valign="top">
+
+**Movie night**
+
+In an installed workspace, choose **All apps → Workspace**. Give your dashboard a name, pick your shortcuts and add a note or metric. Each browser tab remembers its dashboard.
+
+**Services**
+
+Review shortcuts discovered from Docker labels. [Connect a service](docs/integrations.md) or map numeric fields from a JSON API to your own widgets.
+
+- **Infrastructure** · Docker, Proxmox
+- **Media** · Jellyfin, Plex
+- **DNS** · Pi-hole, AdGuard Home
+- **Downloads** · Sonarr, Radarr, qBittorrent
+
+**Backup**
+
+Export your shared configuration, restore it or undo the last restore. [What the export includes](docs/guide.md#configuration-backup)
+
+</td>
+<td width="39%" valign="top"><img width="100%" src="docs/workspace.png" alt="Building a Movie night dashboard with three shortcuts and a note"></td>
+</tr>
+</table>
 
 ## Install HOME OPS
 
@@ -28,90 +111,13 @@ docker compose -f compose.install.yaml exec dashboard python server.py --pair
 
 Use the arm64 filename on ARM. Open [HOME OPS](http://127.0.0.1:8080/), enter the one-time code from your terminal and create your admin password. Choose your theme and layout, then add your first app. The volume `home-ops-profile` keeps settings, apps and wallpaper across container replacements. Keep the loopback binding.
 
-**Upgrading from v1.3?** Back up the volume first. The first sign-in requires terminal access. Use **Settings → Administration** to manage guest links, passwords and sessions. [Administration and recovery](docs/guide.md#administration)
+**Upgrading from v1.3?** Back up the volume first. The first sign-in requires terminal access. Open **Settings** to manage guest links, passwords and sessions. [Administration and recovery](docs/guide.md#administration)
 
 Prefer Python? From the release ZIP run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
 
 [Automatic HTTP checks](docs/guide.md#automatic-health-checks) · [Upgrades and backups](docs/guide.md#persistent-installation) · [Check for updates](docs/guide.md#about-and-updates)
 
-## Build a dashboard
-
-<img src="docs/workspace.png" width="320" align="right" alt="A sample Cinema dashboard showing container counts, a note and a shortcut">
-
-In the installer, choose **All apps → Workspace**. Make a dashboard for movie night, server maintenance or another group of apps. Combine shortcuts, notes and live metrics. Each tab remembers its selected dashboard.
-
-**Services** shows connections and lets you review links discovered from Docker labels. [Connect a service](docs/integrations.md) for Docker, Proxmox, Jellyfin, Plex, Pi-hole, AdGuard Home, Sonarr, Radarr or qBittorrent. Map numeric fields from another JSON API for custom widgets.
-
-**Backup** exports or restores a shared configuration and lets you undo the last restore. [What the export includes](docs/guide.md#configuration-backup) · [Contribute a connector](CONTRIBUTING.md)
-
-<br clear="right">
-
-## Decide what guests see
-
-<table>
-<tr>
-<td width="55%" valign="top">
-
-**Settings → Administration**
-
-<img src="docs/administration.png" alt="Guest Permissions in Settings with two example apps shared">
-
-</td>
-<td valign="top">
-
-**Guest launcher**
-
-<img src="docs/guests.png" alt="Guests see the two shared example apps and an admin sign-in button">
-
-Guests see only the links you approve. You can also share individual status indicators. The private launcher, editor and reports require admin sign-in.
-
-</td>
-</tr>
-</table>
-
-## Try it
-
-[Download the latest release](https://github.com/afshinsb/home-ops/releases/latest) and extract the ZIP, or clone this repository. Open a terminal in the extracted folder and choose one option.
-
-| Platform | Start the demo |
-| --- | --- |
-| Linux or macOS with Python 3.11+ | `python3 server.py --demo` |
-| Windows with Python 3.11+ | `py -3 server.py --demo` |
-| Docker Compose on Linux AMD64 or ARM64 | `docker compose up --build` |
-| Docker Desktop on macOS or Windows | Use Linux containers and the same Compose command |
-
-The demo image builds locally. ARM64 includes 64-bit Raspberry Pi OS. Only the optional collector requires Linux. [Docker setup and private data](docs/guide.md#docker-compose) · [Changelog](CHANGELOG.md)
-
-
-Open **[127.0.0.1:8080](http://127.0.0.1:8080/)** in a modern browser. The **Demo** badge means every reading comes from the bundled example. You can explore without an account, API key, or running services.
-
-**Take the short tour**
-
-1. Press **Ctrl K** or **⌘ K** and type **Cinema**. Demo apps open a detail view. Give an app a URL to launch it directly.
-2. Select **Cedar** to inspect the host behind the meters. Open **Backups** to see the evidence behind a report.
-3. Open the four squares beside the logo to switch between Overview, Infrastructure, Applications, Network, Storage & Backups, and Activity.
-4. Try **Paper** with a compact dock, or **Dark** with wide shelves. Adjust the icon shape, spacing, status dots, and glass transparency. Your browser remembers the choices.
-
-<table>
-<tr>
-<td width="74%" valign="top">
-
-### Look closer when you need to
-
-![Light theme showing three fictional hosts and their network activity](docs/hosts.png)
-
-**Running** means a process is present. **Healthy** means a check passed. HOME OPS keeps those signals separate and clears old readings when a feed stops updating.
-
-</td>
-<td width="26%" valign="top">
-
-### On mobile
-
-<img src="docs/mobile.png" alt="Paper theme launcher on a narrow screen" width="100%">
-
-</td>
-</tr>
-</table>
+The optional collector requires Linux. [Docker setup and private data](docs/guide.md#docker-compose) · [Changelog](CHANGELOG.md)
 
 ## Arrange your apps
 
@@ -123,7 +129,7 @@ Choose **All apps → Edit apps**, hold a shortcut for half a second, or right-c
 
 The installer shares one layout. Demo and classic catalog mode default to browser storage. For [one shared profile](docs/guide.md#shared-profile), add `--profile-dir local/profiles` to the server command. The demo and local workspace have separate layouts. [Learn how the editor handles links and health checks](docs/guide.md#launcher-editor).
 
-## Make it yours
+## Connect your machine
 
 For an optional file-based catalog with host telemetry, stop the demo with **Ctrl C**. Copy the starter file once, then edit the example link in `local/catalog.json`.
 
@@ -168,6 +174,10 @@ Keep your own files in the ignored `local/` directory. Treat every field you sup
 python3 -m unittest discover -s tests -v
 ```
 
+## Contribute
+
+[Contribute a connector](CONTRIBUTING.md) · [Report a bug](https://github.com/afshinsb/home-ops/issues/new/choose) · [Release history](CHANGELOG.md)
+
 ## License
 
-[MIT](LICENSE) · Copyright © 2026 [afshinsb](https://github.com/afshinsb)
+[MIT](LICENSE) · Designed and built by [Afshin Saberi (@afshinsb)](https://github.com/afshinsb) · © 2026
