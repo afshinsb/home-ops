@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.2.1
+
+**A cleaner launcher and smoother drag and drop.**
+
+- Choose **All apps → Edit apps**, hold a shortcut for half a second or right-click it to start editing. The permanent lock button is gone.
+- Drag previews keep icons at a consistent size. A single insertion line shows where the item will land. On small screens, the preview shows just the icon.
+- Open the small info icon beside **Settings** to see the version, credits and a link to the latest release. Start the server with `--updates` to check GitHub when About opens. HOME OPS never installs updates automatically.
+- A small footer links to [Afshin Saberi (@afshinsb)](https://github.com/afshinsb).
+
+Download **home-ops-1.2.1.zip** and its SHA-256 checksum below. Preserve your `local/` folder and any shared profile directory when upgrading. Rebuild the image if using Docker.
+
 ## v1.2.0
 
 **Keep your dashboard in sync across browsers.** Shared profiles are optional. Browser-only storage remains the default.

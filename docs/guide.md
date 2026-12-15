@@ -28,7 +28,7 @@ Start with the [starter file](../examples/starter.json) in `local/catalog.json`.
 
 ## Launcher editor
 
-The lock prevents accidental moves. Anyone using this browser profile can unlock the layout. Start from Overview or Applications. While unlocked, tap a category name to rename it or choose a new symbol. Use Position to reorder an item without dragging. Removing a category transfers its apps to the first remaining category. At least one category stays available.
+The lock prevents accidental moves. Anyone using this browser profile can unlock the layout. On Overview or Applications, choose **All apps → Edit apps**. You can also hold a shortcut for half a second or right-click it and choose **Edit apps**. While unlocked, tap a category name to rename it or choose a new symbol. Use Position to reorder an item without dragging. Removing a category transfers its apps to the first remaining category. At least one category stays available.
 
 Choose **Done** before switching pages. Cancel, Escape outside a dialog, changing sections or reloading discards unsaved edits. In browser-only mode, clearing site data removes custom shortcuts. Keep credentials and signed URLs out of the editor.
 
@@ -93,6 +93,10 @@ python3 server.py --weather --photos
 - **Weather** enables city search and forecasts for up to five locations. Open-Meteo receives search terms and coordinates through the server.
 - **Photos** fetches random wallpapers through Lorem Picsum and its image CDN. Remote providers see the server's outbound IP. Switch back to local artwork by restarting without this flag.
 
+## About and updates
+
+Open Settings and select the small info icon beside its title. About shows the version, creator credit and a link to GitHub releases. Start the server with `--updates` to compare versions when About opens. The server requests the latest stable tag from GitHub, caches a successful response for 15 minutes and never installs updates. Without this flag, the link is available without an automatic request.
+
 ## Shared profile
 
 For an installation used by one person across browsers, run `python3 server.py --profile-dir local/profiles` with your local catalog. Add `--demo` to test with sample data. Start in the browser that already has your preferred layout. The first saved copy of each section initializes the profile. A browser with no saved choices leaves that section alone.
@@ -134,4 +138,4 @@ Inside Docker the server listens on all container interfaces. Compose publishes 
 
 ### Verify the download
 
-Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.2.0.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
+Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.2.1.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.

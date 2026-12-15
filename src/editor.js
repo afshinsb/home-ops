@@ -66,10 +66,9 @@ const appEditor = (() => {
     draft=null;
     state.filter='all';
     redraw();
-    document.querySelector('[data-layout-edit="unlock"]')?.focus({preventScroll:true});
+    document.getElementById('scope')?.focus({preventScroll:true});
   }
   function toolbar() {
-    if (!draft) return '<button type="button" class="layout-lock" data-layout-edit="unlock" aria-label="Unlock to edit apps" data-tip="Edit apps">'+icon('lock',16)+'</button>';
     return `<div class="layout-bar">
       <button data-layout-edit="reset" aria-label="Reset to catalog" data-tip="Reset to catalog">${icon('reset',16)}</button>
       <button data-layout-edit="new-app">+ App</button><button data-layout-edit="new-group">+ Category</button>
@@ -156,16 +155,10 @@ const appEditor = (() => {
     redraw();
   }
   function action(e) {
+    if (e.detail && suppressClick) { suppressClick=false; return; }
     const button=e.target.closest('[data-layout-edit]');
     if (!button) return;
     const {layoutEdit:cmd,id}=button.dataset;
-    if (cmd==='unlock') {
-      if (draft || state.loading) return;
-      state.filter='all';
-      draft=structuredClone(savedLayout);
-      redraw();
-      return;
-    }
     if (!draft) return;
     if (cmd==='done' || cmd==='cancel') return lock(cmd==='done');
     if (cmd==='reset') {
@@ -188,37 +181,158 @@ const appEditor = (() => {
   function stopDrag() {
     if (!drag) return;
     cancelAnimationFrame(drag.frame);
+    if (drag.ghost) suppressClick=true;
     drag.ghost?.remove();
     drag.button.classList.remove('lifting');
+    drag.button.closest('.launcher')?.classList.remove('layout-dragging');
     drag.target?.removeAttribute('data-drop');
     drag=null;
   }
-  function track() {
-    const d=drag;
-    const dy=d.y<54?-10:d.y>innerHeight-54?10:0;
-    if (dy) window.scrollBy({top:dy,behavior:'instant'});
-    d.ghost.style.transform=`translate3d(${d.x-d.dx}px,${d.y-d.dy}px,0) scale(1.06)`;
+
+  function preview(root,d) {
+    const ghost=d.ghost=document.createElement('div');
+    ghost.className='layout-ghost';
+    ghost.setAttribute('aria-hidden','true');
+    // Preserve the complete icon mask, artwork and sizing, including SVG viewBoxes.
+    for (const child of d.button.children) {
+      if (child.tagName!=='B') ghost.append(child.cloneNode(true));
+    }
+    d.zoom=scaleOf(root);
+    ghost.style.setProperty('--app-size',getComputedStyle(d.button).getPropertyValue('--app-size') || '34px');
+    root.append(ghost);
+    d.button.classList.add('lifting');
+    d.button.closest('.launcher').classList.add('layout-dragging');
+    const box=ghost.getBoundingClientRect();
+    d.dx=box.width/2;
+    d.dy=box.height/2;
+  }
+
+  function locate(d) {
     const hit=document.elementFromPoint(d.x,d.y);
-    const row=hit?.closest('[data-group]');
-    const target=row && (d.group?row:hit.closest('.layout-item') || row);
-    d.target?.removeAttribute('data-drop');
-    d.target=target;
-    d.drop=null;
-    if (target && target!==d.button) {
-      const rect=target.getBoundingClientRect();
-      const after=d.group?d.y>rect.top+rect.height/2:d.x>rect.left+rect.width/2;
-      const dest=row.dataset.group;
-      const list=d.group?draft.groups.map(g=>g.id):draft.groups.find(g=>g.id===dest).items;
-      const rest=list.filter(id=>id!==d.id);
-      const anchor=d.group?dest:target.dataset.id;
-      if (anchor!==d.id) {
-        d.drop={dest,index:anchor?rest.indexOf(anchor)+Number(after):rest.length};
-        target.dataset.drop=!anchor?'inside':d.group?(after?'below':'above'):(after?'after':'before');
+    if (d.button.contains(hit)) return null;
+    const row=hit?.closest('.layout-row');
+    if (!row) return null;
+    const dest=row.dataset.group;
+    let target=row, side, index;
+    if (d.group) {
+      if (dest===d.id) return null;
+      const rect=row.getBoundingClientRect();
+      const after=d.y>rect.top+rect.height/2;
+      index=draft.groups.filter(g=>g.id!==d.id).findIndex(g=>g.id===dest)+Number(after);
+      side=after?'below':'above';
+    } else {
+      // Snap gaps to the nearest tile instead of highlighting the whole section.
+      const tiles=[...row.querySelectorAll('.layout-item')].filter(el=>el!==d.button);
+      let best=Infinity;
+      for (const [i,el] of tiles.entries()) {
+        const r=el.getBoundingClientRect();
+        const distance=Math.hypot(Math.max(r.left-d.x,0,d.x-r.right),
+          Math.max(r.top-d.y,0,d.y-r.bottom));
+        if (distance>=best) continue;
+        best=distance;
+        const after=d.x>r.left+r.width/2;
+        target=el;
+        index=i+Number(after);
+        side=after?'after':'before';
+      }
+      if (!tiles.length) {
+        target=row.querySelector('.layout-add');
+        index=0;
+        side='before';
       }
     }
-    d.frame=requestAnimationFrame(track);
+    return {dest,index,target,side};
   }
+
+  function track() {
+    const d=drag;
+    d.frame=0;
+    const edge=Math.max(0,Math.min(1,(54-Math.min(d.y,innerHeight-d.y))/54));
+    const scroll=edge && (d.y<54 ? scrollY>0 : scrollY+innerHeight<document.documentElement.scrollHeight-1);
+    if (scroll) window.scrollBy({top:(d.y<54?-1:1)*Math.ceil(12*edge),behavior:'instant'});
+    const drop=locate(d);
+    if (d.target!==drop?.target || d.drop?.side!==drop?.side) {
+      d.target?.removeAttribute('data-drop');
+      d.target=drop?.target;
+      if (d.target) d.target.dataset.drop=drop.side;
+    }
+    d.drop=drop;
+    d.ghost.style.transform=`translate3d(${(d.x-d.dx)/d.zoom}px,${(d.y-d.dy)/d.zoom}px,0)`;
+    if (scroll) d.frame=requestAnimationFrame(track);
+  }
+
+  function unlock() {
+    if (draft || state.loading || state.modal || !document.getElementById('scope')) return;
+    state.filter='all';
+    draft=structuredClone(savedLayout);
+    redraw();
+    document.querySelector('[data-layout-edit=done]')?.focus({preventScroll:true});
+  }
+
+  function installShortcuts(root) {
+    const selector='.launcher .ho-app-link';
+    const menu=document.createElement('div');
+    menu.id='app-context';
+    menu.setAttribute('popover','auto');
+    menu.innerHTML='<button type="button">Edit apps</button>';
+    root.append(menu);
+    const edit=menu.firstElementChild;
+    edit.addEventListener('click',()=>{
+      menu.hidePopover();
+      unlock();
+    });
+
+    let timer, start, consumed=false;
+    function cancel() {
+      clearTimeout(timer);
+      start=null;
+    }
+    window.addEventListener('pointerdown',e=>{
+      cancel();
+      consumed=false;
+      const link=e.target.closest(selector);
+      if (!link || !e.isPrimary || e.button!==0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      start={x:e.clientX,y:e.clientY,id:e.pointerId};
+      timer=setTimeout(()=>{
+        cancel();
+        if (!link.isConnected || state.loading || state.modal) return;
+        consumed=true;
+        unlock();
+      },500);
+    },true);
+    window.addEventListener('pointermove',e=>{
+      if (start && (start.id!==e.pointerId || Math.hypot(e.clientX-start.x,e.clientY-start.y)>9)) cancel();
+    },true);
+    for (const event of ['pointerup','pointercancel','scroll','keydown'])
+      window.addEventListener(event,cancel,true);
+    window.addEventListener('blur',cancel);
+    document.addEventListener('visibilitychange',cancel);
+    // A touch release can generate a click on the newly drawn editor.
+    root.addEventListener('click',e=>{
+      if (!consumed || !e.detail) return;
+      consumed=false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },true);
+    root.addEventListener('contextmenu',e=>{
+      if (consumed && e.pointerType==='touch') { e.preventDefault(); return; }
+      const link=e.target.closest(selector);
+      if (!link || e.shiftKey || state.loading || state.modal) return;
+      e.preventDefault();
+      if (e.pointerType==='touch') return;
+      cancel();
+      if (!menu.showPopover) return unlock();
+      menu.showPopover();
+      const rect=link.getBoundingClientRect();
+      const x=e.clientX || rect.left, y=e.clientY || rect.bottom;
+      menu.style.left=Math.max(6,Math.min(x,innerWidth-menu.offsetWidth-6))+'px';
+      menu.style.top=Math.max(6,Math.min(y,innerHeight-menu.offsetHeight-6))+'px';
+      edit.focus({preventScroll:true});
+    });
+  }
+  let suppressClick=false;
   function install(root) {
+    installShortcuts(root);
     root.addEventListener('submit',submit);
     root.addEventListener('input',e=>{
       const form=e.target.closest('.layout-form');
@@ -229,11 +343,11 @@ const appEditor = (() => {
       if(e.target.matches('.layout-form select')) e.target.form.elements.position.value='';
     });
     root.addEventListener('pointerdown',e=>{
+      suppressClick=false;
       const button=e.target.closest('[data-move]');
       if (!button || !draft || !e.isPrimary || e.button!==0) return;
-      const rect=button.getBoundingClientRect();
       drag={button,id:button.dataset.id,group:button.dataset.move==='group',pointer:e.pointerId,
-        x:e.clientX,y:e.clientY,dx:e.clientX-rect.left,dy:e.clientY-rect.top};
+        x:e.clientX,y:e.clientY};
       button.setPointerCapture(e.pointerId);
     });
     root.addEventListener('pointermove',e=>{
@@ -241,16 +355,8 @@ const appEditor = (() => {
       const d=drag;
       if (!d.ghost && Math.hypot(d.x-e.clientX,d.y-e.clientY)<6) return;
       d.x=e.clientX;d.y=e.clientY;
-      if (d.ghost) return;
-      const ghost=d.ghost=document.createElement('div');
-      ghost.className='layout-ghost';
-      ghost.textContent=d.button.innerText.trim().replace('⠿','');
-      const symbol=d.button.querySelector('svg');
-      if (symbol) ghost.prepend(symbol.cloneNode(true));
-      for(const v of ['--aqua','--text','--bg']) ghost.style.setProperty(v,getComputedStyle(root).getPropertyValue(v));
-      document.body.append(ghost);
-      d.button.classList.add('lifting');
-      track();
+      if (!d.ghost) preview(root,d);
+      if (!d.frame) d.frame=requestAnimationFrame(track);
     });
     root.addEventListener('pointerup',e=>{
       if (drag?.pointer!==e.pointerId) return;
@@ -258,7 +364,7 @@ const appEditor = (() => {
       if (!d.ghost) return stopDrag();
       cancelAnimationFrame(d.frame);
       d.x=e.clientX;d.y=e.clientY;
-      track();
+      d.drop=locate(d);
       stopDrag();
       if (!draft) return;
       if (d.drop) {
@@ -267,8 +373,13 @@ const appEditor = (() => {
           const [g]=draft.groups.splice(draft.groups.findIndex(g=>g.id===d.id),1);
           draft.groups.splice(index,0,g);
         } else place(d.id,dest,index);
+        // Patch the launcher contents only. Keep glass panels and telemetry mounted.
+        apply();
+        const frame=document.createElement('template');
+        frame.innerHTML=rows();
+        updateReadings(document.getElementById('ho-app-results'),frame.content);
+        scheduleMaterial();
       }
-      redraw();
     });
     for (const event of ['pointercancel','lostpointercapture']) root.addEventListener(event,stopDrag);
     window.addEventListener('blur',stopDrag);
@@ -279,7 +390,7 @@ const appEditor = (() => {
     });
   }
   return {
-    install, toolbar, rows, editor,
+    install, unlock, toolbar, rows, editor,
     restore(value) { restore(value); apply(); },
     catalog(apps) { source=apps; apply(); },
     leave() { if (draft) lock(false); },

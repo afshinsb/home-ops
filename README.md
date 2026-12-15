@@ -8,7 +8,7 @@
   </p>
   <p><strong>A quiet home screen for a busy homelab.</strong></p>
   <p>Launch an app, spot a struggling host, or see when a backup last passed verification.</p>
-  <p><sub>Designed and built by <a href="https://github.com/afshinsb">@afshinsb</a></sub></p>
+  <p><sub>Designed and built by <a href="https://github.com/afshinsb">Afshin Saberi (@afshinsb)</a></sub></p>
   <p><a href="#try-it">Try it</a> &nbsp; · &nbsp; <a href="#make-it-yours">Connect your machine</a> &nbsp; · &nbsp; <a href="docs/guide.md">Configuration guide</a></p>
 </div>
 
@@ -62,7 +62,7 @@ Open **[127.0.0.1:8080](http://127.0.0.1:8080/)** in a modern browser. The **Dem
 
 ## Arrange your apps
 
-Select the **lock** beside **All apps**. Icons begin to wiggle and their links stay closed while you arrange them.
+Choose **All apps → Edit apps**, hold a shortcut for half a second, or right-click it and choose **Edit apps**. Icons begin to wiggle and their links stay closed while you arrange them.
 
 - **Drag an app** to reorder it or move it into another category. Drag the category name to move the whole row.
 - **Tap an icon** to change its name, link, description, symbol, category or position. Use **+ App** and **+ Category** to add your own.

@@ -421,7 +421,7 @@ function ramPanel() {
 function appResults() {
   if (appEditor.editing) return appEditor.rows();
   if (!state.apps.length) {
-    if (catalogChecked) return empty('No apps yet', 'Unlock the launcher to add an app.');
+    if (catalogChecked) return empty('No apps yet', 'Choose Edit apps from All apps to add a shortcut.');
     return empty(state.loading && !state.catalogProblem ? 'Loading applications' : 'Application catalog unavailable',
       state.catalogProblem ? 'Refresh to reload the app catalog.' : '', 'boxes');
   }
@@ -449,8 +449,7 @@ function appTools() {
   const filters = [['all', 'All apps'], ['issues', 'Needs attention'], ...appEditor.groups];
   return `<div class="app-tools">
     <select id="scope" data-focus="scope" aria-label="Application category">${filters.map(([id, label]) =>
-      `<option value="${id}" ${state.filter === id ? 'selected' : ''}>${escapeHTML(label)}</option>`).join('')}</select>
-    ${appEditor.toolbar()}
+      `<option value="${id}" ${state.filter === id ? 'selected' : ''}>${escapeHTML(label)}</option>`).join('')}<hr><option value=":edit" ${state.loading?'disabled':''}>Edit apps</option></select>
   </div>`;
 }
 
@@ -912,7 +911,13 @@ function markup() {
       </div>
     </div></header>
     <main class="ho-main" id="ho-main" tabindex="-1" aria-busy="true"></main>
+    <footer class="ho-credit">
+      <a href="https://github.com/afshinsb" target="_blank" rel="noopener noreferrer" aria-label="By Afshin Saberi on GitHub" title="Afshin Saberi on GitHub">
+        by <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg> @afshinsb
+      </a>
+    </footer>
     <dialog class="ho-dialog" id="ho-dialog" aria-labelledby="ho-dialog-title"><div id="ho-dialog-inner"></div></dialog>
+    ${aboutWindow()}
     <span class="ho-sr" id="ho-announcer" aria-live="polite"></span>`;
 }
 
@@ -1000,8 +1005,55 @@ function navigate(page, {focus = true} = {}) {
   if (focus) document.getElementById('ho-main').focus({preventScroll: true});
 }
 
+function aboutButton() {
+  return `<button type="button" class="ho-about-button" data-action="about" aria-haspopup="dialog"
+    aria-label="About HOME OPS" title="About HOME OPS">
+    <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <circle cx="10" cy="10" r="8"/><path stroke-linecap="round" d="M10 9v5M10 6v.2"/>
+    </svg></button>`;
+}
+
+function aboutWindow() {
+  const release='https://github.com/afshinsb/home-ops/releases/latest';
+  return `<dialog id="ho-about" aria-labelledby="about-title">
+    <div class="about-body">
+      <button data-action="about-close" type="button" aria-label="Close About" autofocus>${icon('close',17)}</button>
+      <div class="about-mark" aria-hidden="true"></div>
+      <h2 id="about-title">HOME OPS</h2>
+      <p class="about-version">Version ${escapeHTML(options.version)}</p>
+      <p class="about-author">Designed and built by <strong>Afshin Saberi</strong></p>
+      <a class="about-profile" href="https://github.com/afshinsb" target="_blank" rel="noopener noreferrer">@afshinsb</a>
+      <div class="about-release" role="status">
+        <a href="${release}" target="_blank" rel="noopener noreferrer">View releases on GitHub</a>
+      </div>
+    </div>
+  </dialog>`;
+}
+
+async function showAbout() {
+  const dialog=document.getElementById('ho-about');
+  dialog.showModal();
+  if (!options.updates) return;
+  const row=dialog.querySelector('.about-release');
+  const link=row.querySelector('a');
+  row.dataset.status='checking';
+  link.textContent='Checking for updates…';
+  try {
+    const response=await fetch('/api/release',{headers:{'X-Home-Ops':'release'},signal:AbortSignal.timeout(6500)});
+    if (!response.ok) throw Error();
+    const {latest,newer}=await response.json();
+    if (!/^v\d+\.\d+\.\d+$/.test(latest) || typeof newer!=='boolean') throw Error();
+    row.dataset.status=newer?'new':'current';
+    link.textContent=newer ? `Update available · ${latest} ↗` : 'Up to date';
+    link.title='View latest release on GitHub';
+  } catch {
+    row.dataset.status='unknown';
+    link.textContent='Check unavailable · View releases ↗';
+  }
+}
+
 function dialogTitle(title, mark, tabs = '') {
-  return `<div class="ho-dialog-head"><div><span class="ho-panel-icon">${icon(mark, 20)}</span><h2 id="ho-dialog-title">${title}</h2></div>${tabs}${buttonIcon('close', 'close', 'Close', 19)}</div>`;
+  return `<div class="ho-dialog-head"><div><span class="ho-panel-icon">${icon(mark, 20)}</span><h2 id="ho-dialog-title">${title}</h2>${tabs ? aboutButton() : ''}</div>${tabs}${buttonIcon('close', 'close', 'Close', 19)}</div>`;
 }
 
 function choices(key, options) {
@@ -1496,6 +1548,8 @@ function click(event) {
       state.paletteIndex = 0;
       openDialog(action);
       break;
+    case 'about': showAbout(); break;
+    case 'about-close': document.getElementById('ho-about').close(); break;
     case 'settings':
     case 'notifications':
     case 'report':
@@ -1549,6 +1603,7 @@ function click(event) {
 }
 
 function keydown(event) {
+  if (document.getElementById('ho-about')?.open) return;
   const navItem=event.target.closest?.('.section-sheet a');
   if(navItem){
     const links=[...navItem.parentNode.children], i=links.indexOf(navItem), n=links.length;
@@ -1749,6 +1804,10 @@ function mount() {
   const root = document.createElement('div');
   root.id = 'home-ops';
   root.innerHTML = markup();
+  const about=root.querySelector('#ho-about');
+  about.querySelector('.about-mark').append(root.querySelector('.wordmark svg').cloneNode(true));
+  about.querySelector('.about-profile').prepend(root.querySelector('.ho-credit svg').cloneNode(true));
+  about.addEventListener('click',event=>{if(event.target===about) about.close();});
   document.body.append(root);
   document.documentElement.classList.add('ho-mounted');
   document.title = 'HOME OPS';
@@ -1824,6 +1883,10 @@ function mount() {
       paint();
     }
     if (event.target.id === 'scope') {
+      if (event.target.value === ':edit') {
+        event.target.value = state.filter;
+        return appEditor.unlock();
+      }
       state.filter = event.target.value;
       if (document.getElementById('ho-app-results')) paint();
       else navigate('overview');
