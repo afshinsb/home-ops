@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.4.0
+## v1.4.1
 
 **One admin account and a private dashboard by default.**
 
@@ -10,7 +10,9 @@
 - App editing asks for your password again after 15 minutes. Sessions expire after 30 minutes of inactivity or 12 hours total.
 - Automatic GitHub checks now cache results for two minutes. **Check now** still bypasses the automatic cache.
 
-**Before upgrading**, back up your profile and make sure you have terminal access. Load the matching Docker image and Compose file, then follow the [admin setup and recovery guide](https://github.com/afshinsb/home-ops/blob/v1.4.0/docs/guide.md#administration). Keep the server on loopback. The standalone fictional demo remains open.
+**Before upgrading**, back up your profile and make sure you have terminal access. Load the matching Docker image and Compose file, then follow the [admin setup and recovery guide](https://github.com/afshinsb/home-ops/blob/v1.4.1/docs/guide.md#administration). Keep the server on loopback. The standalone fictional demo remains open.
+
+The v1.4.0 tag remained unpublished after a macOS test timed out during startup. The permission test now waits for the server to bind its socket before connecting.
 
 ## v1.3.0
 

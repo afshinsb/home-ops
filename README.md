@@ -18,10 +18,10 @@
 
 ## Install HOME OPS
 
-Download **compose.install.yaml** and a prebuilt image from [v1.4.0](https://github.com/afshinsb/home-ops/releases/tag/v1.4.0). Choose **amd64** for Intel or AMD and **arm64** for Apple Silicon or a 64-bit Raspberry Pi. Docker Desktop should use Linux containers.
+Download **compose.install.yaml** and a prebuilt image from [v1.4.1](https://github.com/afshinsb/home-ops/releases/tag/v1.4.1). Choose **amd64** for Intel or AMD and **arm64** for Apple Silicon or a 64-bit Raspberry Pi. Docker Desktop should use Linux containers.
 
 ```sh
-docker load -i home-ops-1.4.0-linux-amd64.tar.gz
+docker load -i home-ops-1.4.1-linux-amd64.tar.gz
 docker compose -f compose.install.yaml up -d
 docker compose -f compose.install.yaml exec dashboard python server.py --pair
 ```
