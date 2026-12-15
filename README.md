@@ -136,6 +136,21 @@ Export your shared configuration, restore it or undo the last restore. [What the
 
 ## Install HOME OPS
 
+### Install with Docker Compose
+
+Download [compose.install.yaml](https://github.com/afshinsb/home-ops/releases/download/v1.6.0/compose.install.yaml) into an empty folder. From that folder, run these two commands. Docker pulls the public v1.6.0 image for AMD64 or ARM64.
+
+```sh
+docker compose -f compose.install.yaml up -d --wait
+docker compose -f compose.install.yaml exec dashboard python server.py --pair
+```
+
+On the Docker host, open [HOME OPS](http://127.0.0.1:8080/), enter the one-time code and choose an admin password. The wizard lets you start with apps, services or hosts. For a remote server, keep the loopback binding and use an SSH tunnel such as `ssh -L 8080:127.0.0.1:8080 user@server` from your computer.
+
+**Upgrading an existing installation?** [Back up the full profile volume](docs/guide.md#persistent-installation) first. Keep your existing settings and the `home-ops-profile` volume. Check any `HOME_OPS_IMAGE` override in `.env`, then run only the first command and sign in with your existing password.
+
+Prefer Python? In the extracted source folder run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
+
 ### Try v1.6.0 alongside an existing installation
 
 Use the source ZIP or an offline image from this build. The [preview Compose file](compose.preview.yaml) uses port **8160** and a separate volume named `home-ops-preview-profile`. It will not pick up an existing standard profile.
@@ -149,19 +164,6 @@ docker compose -f compose.preview.yaml exec dashboard python server.py --pair
 ```
 
 Open [the preview](http://127.0.0.1:8160/), enter the one-time code and choose a password. Stop the preview with `docker compose -f compose.preview.yaml down`. This keeps the preview volume.
-
-### Standard installation and upgrades
-
-Back up the profile volume before upgrading. The [standard installer](compose.install.yaml) uses port **8080** and the existing `home-ops-profile` volume. For this build, set `HOME_OPS_IMAGE=home-ops:1.6.0` in the Compose project's local `.env` after building or loading the image. This selects your local image without requiring a registry release.
-
-```sh
-docker compose -f compose.install.yaml up -d --wait
-docker compose -f compose.install.yaml exec dashboard python server.py --pair
-```
-
-Pair only on a new installation. Existing admins sign in with their current password. Open [HOME OPS](http://127.0.0.1:8080/). Keep the loopback binding. Read the [backup and upgrade guide](docs/guide.md#persistent-installation) before changing a working installation.
-
-Prefer Python? In the extracted source folder run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
 
 [Automatic HTTP checks](docs/guide.md#automatic-health-checks) · [Upgrades and backups](docs/guide.md#persistent-installation) · [Check for updates](docs/guide.md#about-and-updates)
 
