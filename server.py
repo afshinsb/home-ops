@@ -4,6 +4,7 @@ from http.cookies import SimpleCookie, CookieError
 import sys
 from src.access import Access, Denied, shareable
 from src.integrations import Integrations
+from src.vault import VaultError
 from src.hosts import Hosts
 import os
 from src.health import HealthChecks
@@ -19,7 +20,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -285,6 +286,8 @@ def serve(args):
         sources = [] if args.demo else (read_file(source_file) if source_file.exists()
                                         else json.loads(os.getenv('HOME_OPS_INTEGRATIONS') or '[]'))
         integrations = Integrations(sources, profile.file.parent / "connections.json" if profile and not args.demo else None)
+    except VaultError as error:
+        raise SystemExit(str(error)) from None
     except (ValueError, KeyError, TypeError, RecursionError):
         raise SystemExit('Check the server integration configuration against docs/integrations.md') from None
     options['workspace'] = bool(profile and not args.demo)
@@ -348,8 +351,8 @@ def serve(args):
             self.end_headers()
             self.wfile.write(body)
 
-        def send_json(self, data):
-            self.reply(json.dumps(data, allow_nan=False).encode(), 'application/json')
+        def send_json(self, data, status=200):
+            self.reply(json.dumps(data, allow_nan=False).encode(), 'application/json', status=status)
 
         def agent(self):
             # Agent requests never use browser cookies or admin sessions.
@@ -391,6 +394,11 @@ def serve(args):
                     change = read_change(self)
                     if not access.can_edit(self.session()):
                         return self.send_error(428)
+                    if isinstance(change, dict) and change.get('op') == 'test':
+                        result = integrations.test(change)
+                        if result is None:
+                            return self.send_error(409)
+                        return self.send_json(result)
                     if not integrations.change(change):
                         return self.send_error(409)
                     return self.send_json({'ok': True})
@@ -415,6 +423,8 @@ def serve(args):
                 return self.send_error(error.status)
             except (TypeError, ValueError, KeyError, RecursionError):
                 return self.send_error(400)
+            except VaultError as error:
+                return self.send_json(dict(error=str(error)), 503)
             except (OSError, HTTPException):
                 return self.send_error(503)
             self.send_error(403)
@@ -433,6 +443,8 @@ def serve(args):
             if access and path == '/api/guest':
                 return self.send_json(dict(paired=bool(access.owner), container=args.container, classic=not args.setup,
                                            apps=access.guest(available, readings)))
+            if path == '/healthz':
+                return self.reply(b'ok', 'text/plain')
             if path == '/mark.svg':
                 color = parse_qs(query).get('accent',[''])[0]
                 mark = MARK.replace(b'edbd82',color.encode()) if re.fullmatch('[a-fA-F0-9]{6}',color) else MARK

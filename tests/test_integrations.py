@@ -22,6 +22,17 @@ class ConnectorTest(unittest.TestCase):
             'sonarr': ({'totalRecords':4}, 'Queue', 4),
             'radarr': ({'totalRecords':5}, 'Queue', 5),
             'qbittorrent': ({'dl_info_speed':40,'up_info_speed':16}, 'Down B/s', 40),
+            'emby': ([{'NowPlayingItem':{'Id':1}}], 'Playing', 1),
+            'lidarr': ({'totalRecords':7}, 'Queue', 7),
+            'readarr': ({'totalRecords':3}, 'Queue', 3),
+            'prowlarr': ([{'enable':True}], 'Enabled', 1),
+            'seerr': ({'total':9,'pending':2}, 'Pending', 2),
+            'portainer': ([{'Status':1}], 'Up', 1),
+            'homeassistant': ([{'state':'unavailable'}], 'Unavailable', 1),
+            'prometheus': ({'data':{'activeTargets':[{'health':'up'}]}}, 'Up', 1),
+            'alertmanager': ([{'status':{'state':'active'}}], 'Active', 1),
+            'traefik': ([{'status':'enabled'}], 'Enabled', 1),
+            'immich': ({'photos':5,'videos':1}, 'Photos', 5),
             'json': ({'stats':{'count':45},'extra':'not-for-dashboard'}, 'Count', 45)
         }
         self.assertEqual(set(cases),set(PATHS))
@@ -123,6 +134,39 @@ class ServiceManagerTest(unittest.TestCase):
         self.save('add', source=self.source)
         self.assertFalse(self.manager.change(dict(revision=revision,op='add',source=self.source)))
         self.assertEqual(len(self.manager.sources),2)
+
+    def test_migration_and_integrity(self):
+        from src.vault import VaultError
+        old = [dict(self.source, id='example', credential='fixture-for-migration')]
+        self.store.write_text(json.dumps(old))
+        updated = Integrations([], self.store)
+        self.assertNotIn('fixture-for-migration', self.store.read_text())
+        self.assertTrue(updated.catalog()['items'][0]['hasKey'])
+        self.assertEqual(Integrations([], self.store).sources['example'], old[0])
+        key = self.store.with_suffix('.key')
+        key.write_bytes(os.urandom(32))
+        with self.assertRaises(VaultError):
+            Integrations([], self.store)
+        key.unlink()
+        with self.assertRaises(VaultError):
+            Integrations([], self.store)
+        self.assertFalse(key.exists())
+
+    def test_draft_test_is_read_only(self):
+        rev = self.manager.revision
+        payload = dict(source=self.source, revision=rev)
+        with patch('src.integrations.request',return_value=[{'Name':'private'}]):
+            self.assertEqual(self.manager.test(payload), {'status':'reachable'})
+        self.assertEqual(self.manager.catalog(), dict(items=[],revision=rev))
+        self.assertFalse(self.store.exists())
+        self.save('add',source=self.source,credential='sample-key')
+        self.assertIsNone(self.manager.test(payload))
+        payload.update(revision=self.manager.revision,id=next(iter(self.manager.sources)))
+        with patch('src.integrations.request', side_effect=OSError):
+            self.assertEqual(self.manager.test(payload), {'status':'offline'})
+        payload['source'] = dict(self.source,url='https://other.example.org')
+        with self.assertRaises(ValueError):
+            self.manager.test(payload)
 
     def test_ignore_stale_poll(self):
         self.save('add', source=self.source)

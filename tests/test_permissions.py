@@ -10,6 +10,7 @@ import tempfile
 from threading import Thread
 import unittest
 
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from src.access import Access
 
 
@@ -79,6 +80,17 @@ class PermissionTest(unittest.TestCase):
         catalog = json.loads(self.request('/api/connections',200,kind='connections'))
         example = dict(name='Movies',url='https://example.org',type='jellyfin')
         add = dict(op='add',source=example,revision=catalog['revision'],credential='sample-key')
+        class Fixture(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response_only(200)
+                self.end_headers()
+                self.wfile.write(b'[]')
+
+        with HTTPServer(('127.0.0.1', 0), Fixture) as fixture:
+            Thread(target=fixture.handle_request, daemon=True).start()
+            example['url'] = f'http://127.0.0.1:{fixture.server_port}'
+            response = self.request('/api/connections',200,dict(add,op='test'),'connections')
+            self.assertEqual(json.loads(response), {'status':'reachable'})
         self.request('/api/connections',200,add,'connections')
         self.request('/api/connections',409,add,'connections')
         self.assertNotIn(b'sample-key',self.request('/api/connections',200,kind='connections'))

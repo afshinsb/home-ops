@@ -25,18 +25,28 @@ def counters():
     return time.monotonic(), sum(cpu), cpu[3] + cpu[4], rx, tx
 
 
-def measure(before, after, history):
+def measure(before, after, history=None):
     elapsed, total, idle, rx, tx = (b-a for a, b in zip(before, after))
-    mem = {line.split(':')[0]: int(line.split()[1])
-           for line in Path('/proc/meminfo').read_text().splitlines()}
+    mem = {}
+    with open('/proc/meminfo') as stream:
+        for line in stream:
+            key, _, value = line.partition(':')
+            if key in ('MemTotal', 'MemAvailable'):
+                mem[key] = int(value.split()[0])
+                if len(mem) == 2:
+                    break
     disk = shutil.disk_usage('/')
     rates = dict(rx=round(max(rx, 0)/elapsed), tx=round(max(tx, 0)/elapsed))
-    history.append(rates)
+    if history is not None:
+        history.append(rates)
     used = round(100 * disk.used / disk.total, 2)
     host = dict(status='running', ram=round(100*(1-mem['MemAvailable']/mem['MemTotal']), 2),
                 disk=used, uptime=int(float(Path('/proc/uptime').read_text().split()[0])), **rates)
     if total > 0:
         host['cpu'] = round(100*(1-idle/total), 2)
+    if history is None:
+        host.pop('status')
+        return host
     return dict(producer=PRODUCER, collectedAt=datetime.now(timezone.utc).isoformat(),
                 hosts={'local': host}, network=dict(history=list(history), **rates),
                 storage=[dict(name='System', type='Filesystem', percent=used,
@@ -72,8 +82,7 @@ def samples(interval):
         while True:
             time.sleep(interval)
             after = counters()
-            row = measure(before, after, deque(maxlen=1))['hosts']['local']
-            row.pop('status')
+            row = measure(before, after)
             before = after
             yield row
     else:
@@ -134,6 +143,7 @@ def report(server, token_file, once):
     if not re.fullmatch(r'agent_[0-9a-f]{20}\.[a-zA-Z0-9_-]{43}', token):
         raise SystemExit('Invalid host key format.')
     connected = None
+    delay = 0
     for sample in samples(2 if once else 10):
         try:
             send(url, token, sample)
@@ -143,7 +153,10 @@ def report(server, token_file, once):
             if connected is not False:
                 print('Connection lost. Retrying automatically.', file=sys.stderr, flush=True)
             connected = False
+            delay = min(50, 2*delay + 10)
+            time.sleep(delay)
             continue
+        delay = 0
         if not connected:
             print('Sample accepted.' if once else 'Connected. Reporting every 10 seconds.', flush=True)
         connected = True

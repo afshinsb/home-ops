@@ -6,6 +6,21 @@ function healthOptions() {
 }
 
 function setupWizard(root) {
+  const candidates=new Map();
+  function suggestions(){
+    candidates.clear();
+    for(const source of sources())for(const app of source.apps||[]){
+      if(/^https?:\/\//i.test(app.href)&&safeUrl(app.href))candidates.set(app.href,app.name);
+    }
+    for(const url of options.healthUrls)if(!candidates.has(url))candidates.set(url,'');
+    const select=form.elements.suggest;
+    if(select.options.length===candidates.size+1&&[...candidates.keys()].every((url,i)=>select.options[i+1].value===url))return;
+    const previous=select.value;
+    select.replaceChildren(new Option('Choose a shortcut…',''));
+    for(const [url,name] of candidates)select.add(new Option(name?name+' · '+url:url,url));
+    select.value=previous;
+    select.closest('label').hidden=!candidates.size;
+  }
   const dialog=document.createElement('dialog');
   dialog.id='ho-setup';
   dialog.setAttribute('aria-labelledby','setup-title');
@@ -25,15 +40,18 @@ function setupWizard(root) {
     <section hidden>
       <p>Your layout follows you across signed-in devices. Only apps you choose to share appear for guests.</p>
       <fieldset><legend>Theme</legend>${choices('theme',[['dark','Dark'],['light','Light'],['paper','Paper']],state.theme)}</fieldset>
+      <label class="setup-glass">Window transparency
+        <input type="range" min="0" max="100" step="5" name="glass" value="${displayedDimension('windowTransparency')}">
+      </label>
       <fieldset><legend>Launcher</legend>${choices('launcher',layouts,state.layout)}</fieldset>
       <div class="layout-actions"><button type="button" id="setup-previous">Back</button><button type="button" class="layout-primary" id="setup-next">Continue</button></div>
     </section>
     <section hidden>
-      <label>App name<input name="label" placeholder="My first app" maxlength="60" autocomplete="off"></label>
-      <label>URL<input name="link" type="url" list="health-targets" placeholder="https://app.example.org" maxlength="1024"></label>
-      ${healthOptions() || '<small>Shortcut only. Set HOME_OPS_HEALTH_URLS on the server to enable checks.</small>'}
+      <label hidden>Available apps<select name="suggest"></select></label>
+      <label>App address<input name="link" type="url" placeholder="Paste an app URL" maxlength="1024" autocomplete="off" spellcheck="false"></label>
+      <label>App name<span class="setup-name"><i></i><input name="label" placeholder="My first app" maxlength="60" autocomplete="off"></span></label>
       <label>Category<select name="category">${categories.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
-      <p>Use All apps → Edit apps to add more later.</p>
+
       <div role="alert"></div>
       <div class="layout-actions"><button type="button" id="setup-back">Back</button>
         <button type="button" id="setup-skip">Skip app</button><button class="layout-primary">Finish</button></div>
@@ -41,6 +59,36 @@ function setupWizard(root) {
   </form>`;
   dialog.querySelector('.about-mark').append(root.querySelector('.wordmark svg').cloneNode(true));
   const form=dialog.querySelector('form');
+  form.addEventListener('input',e=>{
+    if(e.target.name==='theme')state.theme=e.target.value;
+    else if(e.target.name==='glass'){
+      state.manualTransparency=true;
+      state.windowTransparency=Number(e.target.value);
+    }else return;
+    paint();
+  });
+  const fields=form.elements;
+  const edited=new Set();
+  for(const key of ['label','category'])fields[key].oninput=()=>edited.add(key);
+  function suggest(){
+    const url=fields.link.value.trim();
+    const parsed=/^https?:\/\//i.test(url)&&safeUrl(url);
+    const host=parsed?new URL(parsed).hostname.replace(/^www\./i,''):'';
+    const first=host.split('.')[0].replace(/[-_]/g,' ');
+    const name=candidates.get(url)||(/^[\d.]+$/.test(host)?host:first.replace(/\b\w/g,c=>c.toUpperCase()));
+    if(!edited.has('label'))fields.label.value=name.slice(0,60);
+    const mark=autoIcon(fields.label.value,url);
+    const category=({film:'media',down:'media',drive:'storage',archive:'storage',server:'admin',
+      boxes:'admin',shield:'admin',activity:'admin'})[mark]||'tools';
+    if(!edited.has('category'))fields.category.value=category;
+    form.querySelector('.setup-name i').innerHTML=icon(mark,16);
+  }
+  fields.suggest.onchange=()=>{
+    if(fields.suggest.value){edited.clear();fields.link.value=fields.suggest.value;suggest();}
+  };
+  fields.link.oninput=suggest;
+  fields.label.addEventListener('input',suggest);
+  suggest();
   const steps=[...form.querySelectorAll('section')];
   const next=form.querySelector('#setup-next');
   const error=form.querySelector('[role=alert]');
@@ -48,13 +96,14 @@ function setupWizard(root) {
   let path='apps', step=0;
   function page(n) {
     step=n;
+    if(n===2)suggestions();
     error.textContent='';
     form.elements.link.disabled=n!==2;
     steps.forEach((section,i)=>section.hidden=i!==step);
     dialog.querySelector('.setup-brand small').textContent=n===0?'Setup':(n+1)+' / '+(path==='apps'?3:2);
     dialog.querySelector('h2').textContent=['Where do you want to start?','Make it yours','Add your first app'][n];
     next.textContent=path==='apps'?'Continue':path==='hosts'?'Set up hosts':'Set up services';
-    (n===2 ? form.elements.label : n===1 ? form.querySelector(':checked') : form.querySelector('[data-path]')).focus();
+    (n===2 ? form.elements.link : n===1 ? form.querySelector(':checked') : form.querySelector('[data-path]')).focus();
   }
   form.querySelectorAll('[data-path]').forEach(button=>button.onclick=()=>{
     path=button.dataset.path;
@@ -88,7 +137,8 @@ function setupWizard(root) {
     const buttons=form.querySelectorAll('button');
     buttons.forEach(b=>b.disabled=true);
     try {
-      const prefs={...profile.preferences?.value,theme:values.get('theme'),launcher:values.get('launcher')};
+      const prefs={...profile.preferences?.value,theme:values.get('theme'),launcher:values.get('launcher'),
+        manualTransparency:state.manualTransparency,windowTransparency:state.windowTransparency};
       await writeSection('preferences',prefs);
       await writeSection('launcher',layout);
       remember('preferences',prefs);
@@ -106,6 +156,18 @@ function setupWizard(root) {
     }
   }
   dialog.oncancel=e=>e.preventDefault();
+  const timer=setInterval(()=>{if(step===2&&sources().length)suggestions();},5000);
+  dialog.addEventListener('close',()=>clearInterval(timer),{once:true});
   root.append(dialog);
+  const viewport=window.visualViewport||window;
+  function fit(){
+    const height=viewport.height||innerHeight;
+    dialog.toggleAttribute('data-compact',height<620);
+    dialog.toggleAttribute('data-short',height<475);
+    dialog.style.maxHeight=Math.floor((height-12)/scaleOf(root))+'px';
+  }
   dialog.showModal();
+  fit();
+  viewport.addEventListener('resize',fit);
+  dialog.addEventListener('close',()=>viewport.removeEventListener('resize',fit),{once:true});
 }

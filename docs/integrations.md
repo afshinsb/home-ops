@@ -8,10 +8,12 @@ In v1.5.2 or later, open **All apps → Workspace → Services → Add service**
 
 1. Choose a connector and name it. Enter a base URL the dashboard server can reach. For custom JSON, enter the full endpoint and add up to six label and field path pairs.
 2. Optionally enter a browser shortcut and a restricted credential. Use HTTPS with credentials. Only local loopback accepts credentials over HTTP.
-3. Choose **Save service**, then **Refresh list** after a few seconds. Review a discovered link before adding it to the launcher.
+3. Select **Test connection** to verify the response before saving. Testing contacts the endpoint once and returns only a status. Choose **Save service**, then **Refresh list** after a few seconds. Review a discovered link before adding it to the launcher.
 4. Select **Edit** to rename or remove a service. Leave an existing key blank to keep it. Changing the endpoint or connector requires replacing or removing the key. Removing a connection leaves shortcuts and widgets in place.
 
-**Protect your profile volume.** Browser-entered credentials are stored in plaintext in `local-studio/connections.json` inside the profile directory. Only use the manager on a trusted local installation. Browser responses and dashboard exports exclude saved keys. Back up this directory separately and protect its contents like passwords. If you prefer environment credentials, use the server-managed method below. Those sources are read-only in Workspace.
+**Protect your profile volume.** v1.6.1 encrypts the entire connections file with AES-256-GCM when any saved key is present. A random 32-byte key is generated in `connections.key` beside the file by default. This protects a copied connections file, while anyone with the entire volume could decrypt it. To separate the key, set `HOME_OPS_KEY_FILE` to the path of a protected binary file containing 32 random bytes **before** first use or migration. Mount that file read-only for Docker. Back it up separately. Changing keys without migrating the data prevents startup.
+
+Docker includes the encryption library. Native installations that store credentials must install `cryptography` before upgrading. Existing plaintext connections migrate at startup after validation. Protect older backups and use the matching pre-upgrade data when rolling back. Only use the manager on a trusted local installation. Browser responses and dashboard exports exclude saved keys. Back up this directory separately and protect its contents like passwords. If you prefer environment credentials, use the server-managed method below. Those sources are read-only in Workspace.
 
 ## Server-managed sources
 
@@ -44,6 +46,16 @@ Each ID starts with a lowercase letter and uses up to 32 lowercase letters, digi
 
 | Type | Returned information | Server-side credential when needed |
 |---|---|---|
+| emby | Sessions and active playback | X-Emby-Token |
+| lidarr, readarr | v1 queue totals | API key |
+| prowlarr | Indexers and enabled count | API key |
+| seerr | Request and pending counts | API key |
+| immich | Photos and videos | Server statistics API key |
+| portainer | Environments and online count | API key |
+| homeassistant | Entities and unavailable count | Long-lived bearer token |
+| prometheus | Active targets and up count | Optional bearer token |
+| alertmanager | Alerts and active count | Optional bearer token |
+| traefik | HTTP routers and enabled count | Optional bearer token |
 | [docker](https://docs.docker.com/reference/api/engine/version/v1.57/operations/ContainerList/) | Running and total containers, opted-in labels | Use a restricted read-only proxy that serves GET /containers/json. Never mount the Docker socket. |
 | [proxmox](https://pve.proxmox.com/pve-docs/api-viewer/) | Nodes, VM and LXC totals, running guests | Read-only API token value including its ID, without the PVEAPIToken prefix |
 | [jellyfin](https://api.jellyfin.org/) | Number of sessions and active media items | API key via X-Emby-Token |

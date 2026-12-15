@@ -12,7 +12,7 @@
 
 ![HOME OPS in dark mode with four groups of apps, network status, host meters and backup checks](docs/overview.png)
 
-<p align="center"><sub>Works offline &nbsp; · &nbsp; Python 3.11+ &nbsp; · &nbsp; Standard-library server &nbsp; · &nbsp; Docker on AMD64 and ARM64</sub></p>
+<p align="center"><sub>Works offline &nbsp; · &nbsp; Python 3.11+ &nbsp; · &nbsp; Optional encrypted credential storage &nbsp; · &nbsp; Docker on AMD64 and ARM64</sub></p>
 
 ## Try it
 
@@ -113,10 +113,11 @@ In an installed workspace, choose **All apps → Workspace**. Give your dashboar
 
 Choose **Services → Add service** to [connect a service](docs/integrations.md) or map numeric fields from a JSON API. Review shortcuts discovered from Docker labels before adding them.
 
-- **Infrastructure** · Docker, Proxmox
-- **Media** · Jellyfin, Plex
+- **Infrastructure** · Docker, Proxmox, Portainer, Traefik, Prometheus, Alertmanager
+- **Media** · Jellyfin, Plex, Emby, Immich, Seerr
 - **DNS** · Pi-hole, AdGuard Home
-- **Downloads** · Sonarr, Radarr, qBittorrent
+- **Downloads** · Sonarr, Radarr, Lidarr, Readarr, Prowlarr, qBittorrent
+- **Automation** · Home Assistant
 
 **Backup**
 
@@ -130,7 +131,7 @@ Export your shared configuration, restore it or undo the last restore. [What the
 <details>
 <summary><strong>See the integration manager</strong></summary>
 
-<img src="docs/service-manager.png" width="460" alt="Workspace service editor for a Jellyfin library with an optional shortcut and private API key">
+<img src="docs/service-manager.png" width="460" alt="Workspace service editor for Home Assistant with an optional shortcut and private API key">
 
 </details>
 
@@ -138,7 +139,7 @@ Export your shared configuration, restore it or undo the last restore. [What the
 
 ### Install with Docker Compose
 
-Download [compose.install.yaml](https://github.com/afshinsb/home-ops/releases/download/v1.6.0/compose.install.yaml) into an empty folder. From that folder, run these two commands. Docker pulls the public v1.6.0 image for AMD64 or ARM64.
+Download [compose.install.yaml](https://github.com/afshinsb/home-ops/releases/download/v1.6.1/compose.install.yaml) into an empty folder. From that folder, run these two commands. Docker pulls the public v1.6.1 image for AMD64 or ARM64.
 
 ```sh
 docker compose -f compose.install.yaml up -d --wait
@@ -149,16 +150,18 @@ On the Docker host, open [HOME OPS](http://127.0.0.1:8080/), enter the one-time 
 
 **Upgrading an existing installation?** [Back up the full profile volume](docs/guide.md#persistent-installation) first. Keep your existing settings and the `home-ops-profile` volume. Check any `HOME_OPS_IMAGE` override in `.env`, then run only the first command and sign in with your existing password.
 
-Prefer Python? In the extracted source folder run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
+Prefer Python? Install `cryptography` using `python3 -m pip install cryptography` in your virtual environment before using or upgrading saved integration credentials. The dashboard runs without this package when using keyless or environment-managed integrations. In the extracted source folder run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
 
-### Try v1.6.0 alongside an existing installation
+For guided installation, backups and rollback, download [manage.py](https://github.com/afshinsb/home-ops/releases/download/v1.6.1/manage.py) alongside the Compose file. Run `python3 manage.py install` for a new installation or [follow the upgrade guide](docs/guide.md#guided-docker-maintenance) for an existing volume.
+
+### Try v1.6.1 alongside an existing installation
 
 Use the source ZIP or an offline image from this build. The [preview Compose file](compose.preview.yaml) uses port **8160** and a separate volume named `home-ops-preview-profile`. It will not pick up an existing standard profile.
 
-From the extracted source folder, run the following commands. If you downloaded a prebuilt image, replace the first command with `docker load -i home-ops-1.6.0-linux-amd64.tar.gz`. Use the `arm64` archive on Apple Silicon and 64-bit Raspberry Pi systems.
+From the extracted source folder, run the following commands. If you downloaded a prebuilt image, replace the first command with `docker load -i home-ops-1.6.1-linux-amd64.tar.gz`. Use the `arm64` archive on Apple Silicon and 64-bit Raspberry Pi systems.
 
 ```sh
-docker build -t home-ops:1.6.0 .
+docker build -t home-ops:1.6.1 .
 docker compose -f compose.preview.yaml up -d --wait
 docker compose -f compose.preview.yaml exec dashboard python server.py --pair
 ```

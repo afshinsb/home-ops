@@ -1,5 +1,5 @@
 #home-ops #ws-panel {
-  background:var(--card);color:var(--text);border:1px solid var(--edge);border-radius:23px;
+  color:var(--text);border-radius:23px;
   box-shadow:0 22px 68px #0004;width:min(460px,calc(100% - 22px));padding:18px;
   max-height:73dvh;font-size:12px;line-height:1.45
 }
@@ -21,7 +21,7 @@
 #home-ops #ws-panel button:hover{border-color:var(--aqua)}
 #home-ops #ws-panel button.ws-primary{background:var(--aqua);color:var(--bg);font-weight:650;margin-left:auto}
 #home-ops #ws-panel #ws-close{display:grid;place-items:center;border-radius:50%;padding:6px;min-height:30px}
-#home-ops #ws-panel nav{background:var(--bg);padding:3px;gap:2px;border-radius:13px}
+#home-ops #ws-panel nav{background:var(--well);padding:3px;gap:2px;border-radius:13px}
 #home-ops #ws-panel nav button{border:0;flex:1;background:transparent;color:var(--muted);padding:4px}
 #home-ops #ws-panel nav button[aria-pressed=true]{background:var(--card);color:var(--text);font-weight:600}
 #home-ops #ws-panel :is(.ws-content,form,#ws-cards){display:grid;gap:10px;min-width:0}
@@ -30,11 +30,11 @@
 #home-ops #ws-panel .ws-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px;max-height:17dvh;overflow:auto}
 #home-ops #ws-panel .ws-choices label{display:flex;align-items:center;background:var(--hover);border-radius:8px;padding:6px}
 #home-ops #ws-panel input[type=checkbox]{accent-color:var(--aqua)}
-#home-ops #ws-panel #ws-cards>div{display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px;background:var(--bg);border-radius:12px}
+#home-ops #ws-panel #ws-cards>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:8px;background:var(--well);border-radius:12px}
 #home-ops #ws-panel #ws-cards :is(input,textarea){grid-column:1/-1}
 #home-ops #ws-panel [role=status]:empty,#home-ops #ws-panel [hidden]{display:none}
 #home-ops #ws-panel [role=status]{color:var(--aqua)}
-#home-ops #ws-panel .ws-row{border-bottom:1px solid var(--edge);padding-bottom:9px}
+#home-ops #ws-panel .ws-row{padding:10px 12px;border-radius:14px;background:var(--well)}
 #home-ops #ws-picker{font-size:12px;max-width:44%;background:transparent;border:none}
 #home-ops :is(#ws-picker,#ws-panel) option{background:var(--card);color:var(--text)}
 #home-ops .ws-widgets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(168px,100%),1fr));gap:10px;margin:8px 0 16px}
@@ -57,7 +57,7 @@
 #home-ops #ws-panel .host-intro{display:grid;justify-items:center;text-align:center;gap:10px;padding:24px;background:var(--hover);border-radius:16px}
 #home-ops #ws-panel .host-intro svg,#home-ops #ws-panel .host-download{color:var(--aqua)}
 #home-ops #ws-panel .host-download{display:flex;align-items:center;gap:8px;font-weight:600}
-#home-ops #ws-panel .agent-command{display:block;background:var(--bg);border-radius:10px;padding:12px;white-space:pre-wrap}
+#home-ops #ws-panel .agent-command{display:block;background:var(--well);border-radius:10px;padding:12px;white-space:pre-wrap}
 #home-ops #ws-panel summary{cursor:pointer;margin-bottom:6px}
 #home-ops #ws-panel .ws-actions button{flex-shrink:0}
 #home-ops #ws-panel #host-remove{color:var(--bad)}
@@ -69,4 +69,87 @@
   #home-ops #ws-panel[open] nav{display:grid;grid-template-columns:1fr 1fr;gap:3px}
   #home-ops #ws-panel .ws-actions{flex-wrap:wrap}
   #home-ops #ws-panel .ws-actions input{flex:1;min-width:82px}
+}
+
+/* All floating surfaces share the current theme and the window slider. */
+#home-ops :is(#ho-setup,#ws-panel,#ac-confirm,#app-context){
+  background:linear-gradient(155deg,#ffffff0e,transparent 55%),var(--tint);
+  border:1px solid var(--rim);color:var(--text);
+  box-shadow:0 22px 65px -13px var(--lift),inset 0 1px 0 #ffffff12;
+  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
+  --muted:color-mix(in srgb,var(--text) 79%,transparent)
+}
+#home-ops :is(#ho-setup,#ws-panel,#ac-confirm)::backdrop{
+  background:color-mix(in srgb,var(--overlay) 24%,transparent);backdrop-filter:blur(2px)
+}
+#home-ops[data-solid-popovers] :is(#ho-setup,#ws-panel,#ac-confirm,#app-context){
+  background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none
+}
+#home-ops #ho-setup .setup-glass input[type=range]{accent-color:var(--aqua);height:20px;padding:0;border:none;cursor:pointer}
+#home-ops #ho-setup .setup-paths button{border:0;background:var(--well)}
+#home-ops #ho-setup .setup-paths button:is(:hover,:focus-visible){background:var(--active)}
+#home-ops #ws-panel :is(button,select,input:not([type=checkbox]),textarea){border-color:transparent}
+#home-ops #ws-panel :is(input,select,textarea,button):focus-visible{outline:2px solid var(--aqua);outline-offset:1px}
+#home-ops #ws-panel nav button[aria-pressed=true]{box-shadow:0 2px 6px #0001}
+#home-ops #ws-panel .ws-order{display:grid;gap:3px}
+#home-ops #ws-panel .ws-order:empty{display:none}
+#home-ops #ws-panel .ws-order>div{display:flex;align-items:center;gap:8px;border-radius:10px;background:var(--well)}
+#home-ops #ws-panel button.ws-grip{touch-action:none;cursor:grab;background:none;font-size:19px;color:var(--muted);padding:2px 9px;user-select:none}
+#home-ops #ws-panel .ws-moving{opacity:.55}
+#home-ops #ws-panel .ws-before{box-shadow:0 -2px var(--aqua)}
+#home-ops #ws-panel .ws-after{box-shadow:0 2px var(--aqua)}
+@media(prefers-reduced-motion:no-preference){
+  #home-ops :is(#ws-panel,#ho-setup,#ac-confirm)[open]{animation:ws-in .18s ease-out}
+  @keyframes ws-in{from{opacity:0;transform:translateY(5px) scale(.99)}}
+}
+
+#home-ops #ho-setup [hidden]{display:none!important}
+#home-ops #ho-setup .setup-name{display:flex;align-items:center;gap:8px;min-width:0}
+#home-ops #ho-setup .setup-name i{display:grid;place-items:center;color:var(--aqua);background:var(--well);border-radius:10px;width:34px;height:34px;flex:none}
+#home-ops #ws-panel[open]{
+  width:min(724px,calc(100% - 24px));height:min(502px,74dvh);max-height:74dvh;
+  display:grid;grid-template-columns:160px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"head head" "nav content" "nav status";gap:12px 18px;
+  padding:18px;overflow:hidden;box-sizing:border-box
+}
+#home-ops #ws-panel .ws-header{grid-area:head;padding-inline:6px 0}
+#home-ops #ws-panel .ws-header h2{letter-spacing:-.03em}
+#home-ops #ws-panel .ws-header #ws-close{background:var(--well);color:var(--text)}
+#home-ops #ws-panel[open] nav{grid-area:nav;display:flex;flex-direction:column;align-items:stretch;justify-content:start;gap:3px;background:var(--well);padding:7px;border-radius:17px}
+#home-ops #ws-panel[open] nav button{flex:none;display:flex;align-items:center;gap:8px;padding:7px;font-size:12px;font-weight:520;border-radius:11px}
+#home-ops #ws-panel[open] nav button[aria-pressed=true]{background:var(--active);color:var(--text);box-shadow:0 1px 3px #0001}
+#home-ops #ws-panel nav i{display:grid;place-items:center;width:23px;height:23px;border-radius:7px;background:#337bed;color:white}
+#home-ops #ws-panel nav button:nth-child(2) i{background:#12887d}
+#home-ops #ws-panel nav button:nth-child(3) i{background:#895ae0}
+#home-ops #ws-panel nav button:nth-child(4) i{background:#576579}
+#home-ops #ws-panel .ws-content{grid-area:content;align-content:start;overscroll-behavior:contain;scrollbar-width:thin;gap:12px}
+#home-ops #ws-panel [role=status]{grid-area:status;font-size:12px;padding-inline:4px}
+#home-ops #ws-panel .ws-content h3{font-size:15px;letter-spacing:-.02em}
+#home-ops #ws-panel .ws-order-title:has(+.ws-order:empty){display:none}
+#home-ops #ws-panel .ws-content label{min-width:0;color:var(--muted)}
+#home-ops #ws-panel .ws-content label :is(input,select){color:var(--text)}
+#home-ops #ws-panel .ws-actions{flex-wrap:wrap}
+#home-ops #ws-panel .ws-actions input{flex:1;min-width:80px}
+#home-ops #ws-panel .ws-choices:empty{display:none}
+@media(max-width:780px){
+ #home-ops #ws-panel[open]{width:min(490px,calc(100% - 16px));padding:12px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"head" "nav" "content" "status";gap:8px}
+ #home-ops #ws-panel[open] nav{display:grid;grid-template-columns:1.3fr 1fr 1fr .85fr;padding:3px;gap:1px}
+ #home-ops #ws-panel[open] nav button{flex-direction:column;justify-content:center;gap:4px;padding:5px 0;font-size:10px;min-width:0}
+}
+@media(max-height:500px){
+ #home-ops #ws-panel[open] nav i{display:none}
+}
+
+#home-ops #ws-panel[open] nav button[aria-pressed=false]{background:transparent;color:var(--muted)}
+#home-ops #ws-panel[open] nav button[aria-pressed=true]{background:color-mix(in srgb,var(--aqua) 16%,var(--well));color:var(--text)}
+#home-ops #ws-panel[open] nav button:hover{background:var(--active)}
+#home-ops #ws-panel #ws-service{gap:8px}
+#home-ops #ws-panel #ws-service>label:not(.ws-inline){grid-template-columns:minmax(0,27%) minmax(0,1fr);align-items:center}
+#home-ops #ws-panel #ws-service>.ws-actions{padding-top:4px}
+#home-ops #ws-panel .ws-content{scrollbar-width:none}
+#home-ops #ws-panel .ws-content::-webkit-scrollbar{display:none}
+@media(max-width:480px){
+ #home-ops #ws-panel #ws-service>label:not(.ws-inline){grid-template-columns:minmax(0,30%) minmax(0,1fr)}
+ #home-ops #ws-panel #ws-service>.ws-actions{gap:4px}
+ #home-ops #ws-panel #ws-service>.ws-actions button{padding-inline:7px}
 }

@@ -450,6 +450,10 @@ function appResults() {
     return empty('No matching apps');
   }
   const grid = list => `<div class="ho-app-grid ${state.layout === 'list' ? 'as-list' : ''}">${list.map(appCard).join('')}</div>`;
+  if (board) {
+    const byId=new Map(apps.map(app=>[app.id,app]));
+    return grid(board.apps.map(id=>byId.get(id)).filter(Boolean));
+  }
   if (state.filter !== 'all') return grid(apps);
   const group = ([key, label, mark]) => {
     const list = apps.filter(app => app.category === key);

@@ -13,9 +13,9 @@ const sources=()=>state.data.integrations || [];
 function autoIcon(name,link) {
   const text=(name+' '+link).toLowerCase();
   for (const [pattern,mark] of [
-    [/docker|portainer/,'boxes'],[/proxmox|pve/,'server'],[/jellyfin|plex|sonarr|radarr|cinema|movie/,'film'],
+    [/docker|portainer/,'boxes'],[/proxmox|pve/,'server'],[/jellyfin|plex|sonarr|radarr|cinema|movie|seerr|emby|lidarr|readarr/,'film'],
     [/pi.?hole|adguard|firewall/,'shield'],[/torrent|download/,'down'],[/backup|archive/,'archive'],
-    [/storage|nas\b|cloud|files/,'drive'],[/grafana|uptime|monitor/,'activity'],[/home assistant|automation/,'zap']
+    [/storage|nas\b|cloud|files|immich/,'drive'],[/grafana|uptime|monitor|prometheus|alertmanager/,'activity'],[/home.?assistant|automation/,'zap']
   ]) if(pattern.test(text)) return mark;
   return 'grid';
 }
@@ -60,7 +60,7 @@ function showWorkspace(initial=0) {
   if(!dialog || dialog.open || appEditor.editing) return;
   dialog.innerHTML=`<div class="ws-header">${icon('grid')}<h2 id="ws-title">Workspace</h2>
     <button type="button" id="ws-close" aria-label="Close workspace">${icon('close',16)}</button></div>
-    <nav>${['Dashboards','Services','Backup','Hosts'].map((label,i)=>`<button type="button" data-ws="${i}">${label}</button>`).join('')}</nav>
+    <nav>${['Dashboards','Services','Backup','Hosts'].map((label,i)=>`<button type="button" data-ws="${i}"><i>${icon(['grid','boxes','archive','server'][i],16)}</i>${label}</button>`).join('')}</nav>
     <div class="ws-content"></div><p role="status"></p>`;
   dialog.showModal();
   const panel=dialog.querySelector('.ws-content'), message=dialog.querySelector('[role=status]');
@@ -90,6 +90,8 @@ function showWorkspace(initial=0) {
       <label>Dashboard<select name="board"><option value="">New dashboard</option>
         ${boards().map(b=>`<option value="${b.id}" ${b.id===item?.id?'selected':''}>${escapeHTML(b.name)}</option>`).join('')}</select></label>
       <label>Name<input name="label" maxlength="40" placeholder="Movie night" value="${escapeHTML(board.name)}" required></label>
+      <strong class="ws-order-title">App order</strong>
+      <div class="ws-order" aria-label="Selected apps"></div>
       <strong>Apps</strong>
       <div class="ws-choices">${state.apps.map(app=>`<label>
         <input type="checkbox" name="apps" value="${escapeHTML(app.id)}" ${board.apps.includes(app.id)?'checked':''}>${escapeHTML(app.name)}</label>`).join('')||'Add shortcuts using Edit apps.'}</div>
@@ -99,11 +101,29 @@ function showWorkspace(initial=0) {
       <div class="ws-actions">${item?'<button type="button" id="ws-remove">Remove</button>':''}
       <button class="ws-primary" type="submit">Save dashboard</button></div></form>`;
     const form=panel.querySelector('form'), cards=panel.querySelector('#ws-cards');
+    const order=form.querySelector('.ws-order');
+    const names=new Map(state.apps.map(a=>[a.id,a.name]));
+    function addApp(id){
+      const row=document.createElement('div');
+      row.dataset.app=id;
+      const label=names.get(id)||'Unavailable app';
+      row.innerHTML=grip(label)+'<span>'+escapeHTML(label)+'</span>';
+      order.append(row);
+    }
+    board.apps.forEach(addApp);
+    form.querySelector('.ws-choices').onchange=({target})=>{
+      if(target.checked)addApp(target.value);
+      else [...order.children].find(el=>el.dataset.app===target.value)?.remove();
+    };
+    function grip(label){
+      return '<button type="button" class="ws-grip" aria-label="Move '+escapeHTML(label)+'" title="Drag or use arrow keys">⠿</button>';
+    }
+    for(const list of [order,cards]) enableReorder(list,say);
     form.elements.board.onchange=e=>boardForm(e.target.value);
     function addWidget(w={title:'',text:'',source:''}) {
       if(cards.children.length>=16)return say('Up to 16 widgets per dashboard.');
       const row=document.createElement('div');
-      row.innerHTML=`<select aria-label="Widget source"><option value="">Text note</option>
+      row.innerHTML=`${grip(w.title||"widget")}<select aria-label="Widget source"><option value="">Text note</option>
         ${sources().map(s=>`<option value="${s.id}">${escapeHTML(s.name)}</option>`).join('')}
         ${w.source&&!sources().some(s=>s.id===w.source)?`<option value="${w.source}">Unavailable</option>`:''}</select>
         <button type="button" aria-label="Remove widget">${icon('close',14)}</button>
@@ -113,7 +133,7 @@ function showWorkspace(initial=0) {
       select.value=w.source;
       select.onchange=()=>row.querySelector('textarea').hidden=!!select.value;
       select.onchange();
-      row.querySelector('button').onclick=()=>row.remove();
+      row.querySelector('button:not(.ws-grip)').onclick=()=>row.remove();
       cards.append(row);
     }
     board.widgets.forEach(addWidget);
@@ -128,7 +148,7 @@ function showWorkspace(initial=0) {
       if(!item && boards().length>=16)return say('Up to 16 dashboards per profile.');
       const widgets=Array.from(cards.children,row=>({source:row.querySelector('select').value,
         title:row.querySelector('input').value.trim(),text:row.querySelector('textarea').value.trim()}));
-      const next={id:item?.id || appEditor.uid(),name,apps:data.getAll('apps'),widgets};
+      const next={id:item?.id || appEditor.uid(),name,apps:[...order.children].map(row=>row.dataset.app),widgets};
       run(()=>saveBoard(item?boards().map(b=>b===item?next:b):[...boards(),next],next.id));
     };
   }
@@ -140,6 +160,11 @@ function showWorkspace(initial=0) {
     adguard:['AdGuard Home','Enter username:password.'],
     sonarr:['Sonarr','API key'],radarr:['Radarr','API key'],
     qbittorrent:['qBittorrent','API key for version 5.2 or later.'],
+    emby:['Emby','API key'],lidarr:['Lidarr','API key'],readarr:['Readarr','API key'],
+    prowlarr:['Prowlarr','API key'],seerr:['Seerr','API key'],immich:['Immich','Server statistics API key'],
+    portainer:['Portainer','API key'],homeassistant:['Home Assistant','Long-lived access token'],
+    prometheus:['Prometheus','Optional bearer token'],alertmanager:['Alertmanager','Optional bearer token'],
+    traefik:['Traefik','Optional bearer token'],
     json:['Custom JSON','Optional bearer token. Use the full endpoint URL.']
   };
   const connectionHeaders={'X-Home-Ops':'connections','Content-Type':'application/json'};
@@ -154,9 +179,21 @@ function showWorkspace(initial=0) {
   async function changeConnection(payload) {
     if(!await confirmEdit())return say('Changes cancelled.');
     const res=await fetch('/api/connections',{method:'POST',headers:connectionHeaders,
-      body:JSON.stringify({...payload,revision:catalog.revision})});
+      signal:AbortSignal.timeout(12000),body:JSON.stringify({...payload,revision:catalog.revision})});
     if(res.status===409)throw Error('Services changed on another device. Reopen Services.');
+    if(res.status===503){
+      const problem=await res.json().catch(()=>({}));
+      throw Error(problem.error||'Storage unavailable. Check the server configuration.');
+    }
+    if(res.status===428)throw Error('Confirm your password and try again.');
     if(!res.ok)throw Error(res.status===400?'Check the URLs, credentials and metric paths. Use HTTPS with credentials.':'Unable to save. Check your session and storage.');
+    if(payload.op==='test'){
+      const {status}=await res.json();
+      const messages={reachable:'Connected · Metrics verified',offline:'Cannot connect. Check address and TLS.',
+        unauthorized:'Access denied. Check the credential.',degraded:'Service returned an HTTP error.',
+        invalid:'Unexpected response. Check the service and API path.',busy:'Another test is running.'};
+      return say(messages[status]||'Test unavailable.');
+    }
     await loadServices();
     say(payload.op==='remove'?'Service removed.':'Saved. Refresh the list in a few seconds for results.');
   }
@@ -168,8 +205,8 @@ function showWorkspace(initial=0) {
         `<option value="${key}">${label}</option>`).join('')}</select></label>
       <label>Display name<input name="title" required maxlength="60"></label>
       <label>API URL<input name="endpoint" required type="url" maxlength="1024" placeholder="https://media.example.org"></label>
-      <small>Use a server you manage. Leave credentials and query strings out of URLs.</small>
-      <label>Shortcut URL (optional)<input name="link" type="url" maxlength="1024"></label>
+
+      <label>Shortcut URL<input name="link" type="url" maxlength="1024" placeholder="Optional"></label>
       <div id="ws-discovery"><label>Docker web origin (optional)
         <input name="webOrigin" type="url" placeholder="https://apps.example.org" maxlength="512"></label>
         <small>Enter a scheme and hostname without a port to suggest published web apps. Leave empty for labels only. Check each link before importing.</small>
@@ -177,14 +214,42 @@ function showWorkspace(initial=0) {
       <label>Credential<input name="credential" type="password" autocomplete="new-password" maxlength="4096"
         placeholder="${item.hasKey?'Leave blank to keep saved credential':'Optional'}"></label>
       <small id="ws-help"></small>
-      <small>Stored on this server in a private file, unencrypted. Use a restricted key.</small>
+      <small>Saved credentials are encrypted on this server.</small>
       ${item.hasKey?'<label class="ws-inline"><input name="clearKey" type="checkbox">Remove saved credential</label>':''}
       <div id="ws-fields" hidden><strong>Numeric metrics</strong><p>Label and field path, for example Room °C and room.temp</p></div>
       <div class="ws-actions">
         ${item.id?'<button type="button" id="ws-remove-service">Remove</button>':''}
-        <button type="button" id="ws-cancel">Cancel</button><button class="ws-primary">Save service</button>
+        <button type="button" id="ws-cancel">Cancel</button>
+        <button type="submit" value="test">Test connection</button><button class="ws-primary">Save service</button>
       </div></form>`;
     const form=panel.querySelector('form'), f=form.elements, fields=form.querySelector('#ws-fields');
+    form.oninput=e=>{
+      say('');
+      if(e.target.name==='endpoint'&&f.credential.value)f.credential.value='';
+    };
+    const shortcuts=state.apps.filter(a=>a.href&&safeUrl(a.href));
+    if(!item.id&&shortcuts.length){
+      const picker=document.createElement('select');
+      picker.add(new Option('Use an existing app…',''));
+      shortcuts.forEach((a,i)=>picker.add(new Option(a.name,String(i))));
+      picker.setAttribute('aria-label','Use an existing app');
+      form.querySelector('h3').after(picker);
+      picker.onchange=()=>{
+        if(!picker.value)return;
+        const app=shortcuts[Number(picker.value)];
+        const url=new URL(app.href,location.origin);
+        const hint=(app.name+' '+url.hostname).toLowerCase().replace(/[^a-z0-9]/g,'');
+        const type=Object.keys(adapters).find(k=>k!=='json'&&hint.includes(k));
+        f.credential.value='';
+        f.link.value=url.origin+url.pathname;
+        f.endpoint.value=url.origin;
+        f.title.value=app.name;
+        named=true;
+        f.adapter.value=type||'json';
+        f.adapter.onchange();
+        say(type?'Check the API address before testing.':'Choose the service and verify its API address.');
+      };
+    }
     f.adapter.value=item.type||'docker';
     f.title.value=item.name||'';
     f.endpoint.value=item.url||'';
@@ -199,7 +264,11 @@ function showWorkspace(initial=0) {
       [label.value,path.value]=pairs[i]||['',''];
       fields.append(row);
     }
+    let named=!!item.name;
+    f.title.oninput=()=>{named=!!f.title.value.trim();};
     f.adapter.onchange=()=>{
+      f.credential.value='';
+      if(!named)f.title.value=adapters[f.adapter.value][0];
       fields.hidden=f.adapter.value!=='json';
       f.webOrigin.disabled=f.adapter.value!=='docker';
       form.querySelector('#ws-discovery').hidden=f.webOrigin.disabled;
@@ -225,7 +294,7 @@ function showWorkspace(initial=0) {
         if(!entries.length||entries.some(pair=>!pair.every(Boolean))||Object.keys(source.fields).length!==entries.length)
           return say('Use a unique label and a field path for each metric.');
       }
-      const payload={op:item.id?'edit':'add',id:item.id,source};
+      const payload={op:e.submitter?.value==='test'?'test':item.id?'edit':'add',id:item.id,source};
       if(f.clearKey?.checked||f.credential.value)payload.credential=f.credential.value;
       if(item.hasKey&&payload.credential===undefined&&(item.url!==source.url||item.type!==source.type))
         return say('Re-enter or remove the credential before changing the API URL or service.');
@@ -243,7 +312,7 @@ function showWorkspace(initial=0) {
       }
     }
     panel.innerHTML=`<div class="ws-actions"><h3>Connections</h3><button class="ws-primary" id="ws-add-service">Add service</button></div>
-      <p>Checks run every minute while the dashboard is open. Server configuration is read-only.</p>
+
       ${catalog.items.map((s,i)=>{
         const status=sources().find(row=>row.id===s.id)?.status||'loading';
         return `<div class="ws-row"><span>${escapeHTML(s.name)}<small>${adapters[s.type][0]}</small></span>
@@ -332,4 +401,56 @@ function showWorkspace(initial=0) {
   }
   tabs.forEach((b,i)=>b.onclick=()=>tab(i));
   tab(initial);
+}
+
+function enableReorder(list,say){
+  const move=(row,target,after)=>{
+    if(!target||row===target)return;
+    if(after)target.after(row);else target.before(row);
+    const pos=[...list.children].indexOf(row)+1;
+    say('Position '+pos+' of '+list.children.length);
+  };
+  list.onkeydown=e=>{
+    if(!e.target.matches('.ws-grip')||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    const row=e.target.parentElement,down=['ArrowDown','ArrowRight'].includes(e.key);
+    move(row,down?row.nextElementSibling:row.previousElementSibling,down);
+    e.target.focus();
+  };
+  list.onpointerdown=e=>{
+    if(!e.target.matches('.ws-grip')||e.button!==0||!e.isPrimary)return;
+    e.preventDefault();
+    const row=e.target.parentElement,scroll=list.closest('.ws-content');
+    list.setPointerCapture(e.pointerId);
+    row.classList.add('ws-moving');
+    let target,after,frame,y=e.clientY;
+    function draw(){
+      const box=scroll.getBoundingClientRect();
+      const step=y<box.top+28?-7:y>box.bottom-28?7:0;
+      const old=scroll.scrollTop;
+      if(step)scroll.scrollTop+=step;
+      target?.classList.remove('ws-before','ws-after');
+      target=[...list.children].find(el=>el.getBoundingClientRect().bottom>=y)||list.lastElementChild;
+      if(target&&target!==row){
+        after=!!(row.compareDocumentPosition(target)&Node.DOCUMENT_POSITION_FOLLOWING);
+        target.classList.add(after?'ws-after':'ws-before');
+      }
+      if(scroll.scrollTop!==old)frame=requestAnimationFrame(draw);
+    }
+    list.onpointermove=event=>{
+      y=event.clientY;
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(draw);
+    };
+    list.onlostpointercapture=list.onpointercancel=list.onpointerup=event=>{
+      cancelAnimationFrame(frame);
+      list.onpointermove=list.onlostpointercapture=list.onpointercancel=list.onpointerup=null;
+      if(event.type==='pointerup'){
+        y=event.clientY;draw();cancelAnimationFrame(frame);
+        move(row,target,after);
+      }
+      row.classList.remove('ws-moving');
+      target?.classList.remove('ws-before','ws-after');
+    };
+  };
 }

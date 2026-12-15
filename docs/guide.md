@@ -47,7 +47,7 @@ Use the prebuilt image and Compose file from the [installation guide](../README.
 
 If port 8080 is busy, add `HOME_OPS_PORT=8081` to a local `.env` beside the Compose file and open `http://127.0.0.1:8081/`.
 
-The installer uses a named volume, `home-ops-profile`, mounted at `/data`. Keep the Compose file and local environment settings. To back up the dashboard, stop it with `docker compose -f compose.install.yaml stop`, export the volume using Docker Desktop or your volume backup tool, then run `docker compose -f compose.install.yaml start`. Preserve the volume when replacing containers. Treat it as sensitive because the integration manager stores credentials in plaintext in the private profile directory. Upgrade by obtaining the next matching Compose file and running it with `up -d`. For an offline upgrade, load the matching image first and set `HOME_OPS_IMAGE` to its local tag when using v1.5.2 or later. Keep the prior image and Compose file for rollback. Run only one server per profile.
+The installer uses a named volume, `home-ops-profile`, mounted at `/data`. Keep the Compose file and local environment settings. To back up the dashboard, stop it with `docker compose -f compose.install.yaml stop`, export the volume using Docker Desktop or your volume backup tool, then run `docker compose -f compose.install.yaml start`. Preserve the volume when replacing containers. Protect the entire volume, including the integration encryption key and older backups. Before migrating from v1.6.0, keep a matching copy of the prior volume. Older releases cannot open the encrypted connection format. Upgrade by obtaining the next matching Compose file and running it with `up -d`. For an offline upgrade, load the matching image first and set `HOME_OPS_IMAGE` to its local tag when using v1.5.2 or later. Keep the prior image and Compose file for rollback. Run only one server per profile.
 
 Python setup stores the profile under `local/profiles`. Copy the directory with the server stopped. When upgrading a classic installation, preserve the catalog, profiles and command flags. To move browser-only settings to a server profile first, follow [Shared profile](#shared-profile) in classic mode before enabling `--setup`. Use the same profile directory and photo mode.
 
@@ -211,4 +211,20 @@ Inside Docker the server listens on all container interfaces. Compose publishes 
 
 ### Verify the download
 
-Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.6.0.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
+Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.6.1.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
+
+## Guided Docker maintenance
+
+Use the matching release's `manage.py` and `compose.install.yaml` in the same directory with Python 3.11+ and Docker Compose v2. Keep the same project name, port and environment. This helper supports the stock single-volume installation. For custom mounts or overrides, use your own deployment and backup process.
+
+| Command | Result |
+| --- | --- |
+| `python3 manage.py install` | Start a fresh dashboard. Follow the setup code instructions on the sign-in page. |
+| `python3 manage.py backup` | Stop briefly, clone the data volume and resume the same installation. |
+| `python3 manage.py upgrade` | Pull the version in Compose, confirm downtime and start it on a clone. The old volume and image are retained. |
+| `python3 manage.py rollback` | Boot a copy of the previous restore point. Keep the current volume as the next restore point. |
+| `python3 manage.py start` | Start the active installation after a stop. |
+
+**After an upgrade or rollback, use the helper for starts.** It selects the active profile with `compose.active.json`. When using Compose directly, pass both `-f compose.install.yaml -f compose.active.json` if the latter exists, including when pairing or recovering. Keep `compose.previous.json` for rollback. Both files point to local Docker volumes and tagged images. Only the latest restore point is selected automatically. Each operation needs free space for a full profile copy. Remove obsolete copies only after verifying independent backups. Avoid pruning required Docker objects.
+
+The helper waits for container health and attempts to restart the previous installation if activation fails. Verify sign-in, apps and services before accepting an upgrade. Sessions end at restart. Local volume copies do not cover disk loss, server-managed environment variables or separately mounted keys.

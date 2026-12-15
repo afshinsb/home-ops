@@ -1,5 +1,7 @@
 # Private inputs and local state
 /local/
+compose.active.json
+compose.previous.json
 owner.json
 pair.json
 profile.json

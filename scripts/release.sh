@@ -11,7 +11,7 @@ grep -Fxq "## $tag" CHANGELOG.md
 mkdir -p dist
 name="home-ops-$version"
 git archive --format=zip --prefix="$name/" -o "dist/$name.zip" HEAD -- \
-  README.md LICENSE CHANGELOG.md CONTRIBUTING.md server.py collect.py Dockerfile .dockerignore .gitignore \
+  README.md LICENSE CHANGELOG.md CONTRIBUTING.md server.py collect.py manage.py Dockerfile .dockerignore .gitignore \
   compose.yaml compose.local.yaml compose.install.yaml compose.preview.yaml src docs examples tests
 (cd dist && sha256sum "$name.zip" > "$name.zip.sha256")
 awk -v title="## $tag" '/^## /{show=($0==title); next} show' CHANGELOG.md > dist/notes.md
@@ -22,5 +22,5 @@ if [[ "${1:-}" == "--publish" ]]; then
     (cd dist && sha256sum -c "$name-linux-$arch.tar.gz.sha256")
   done
   gh release create "$tag" --verify-tag --title "HOME OPS $tag" \
-    --notes-file dist/notes.md compose.install.yaml dist/*.tar.gz dist/*.tar.gz.sha256 "dist/$name.zip" "dist/$name.zip.sha256"
+    --notes-file dist/notes.md manage.py compose.install.yaml dist/*.tar.gz dist/*.tar.gz.sha256 "dist/$name.zip" "dist/$name.zip.sha256"
 fi

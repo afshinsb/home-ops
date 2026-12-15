@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.6.1
+
+- Set up the launcher from a URL or an available service. Preview themes and window transparency before saving.
+- Use the redesigned Workspace to reorder board shortcuts and widgets by dragging or using the arrow keys.
+- Test a service before saving. Eleven additional readers bring the total to 20 plus custom JSON. Connector compatibility is tested with fixtures.
+- Saved credentials migrate to authenticated encryption. **Back up the volume first.** Native Python users with stored credentials must install `cryptography` before upgrading. [Storage guide](docs/integrations.md)
+- Use `manage.py` with stock Docker Compose for guided installation, volume snapshots, upgrades and rollback. [Maintenance guide](docs/guide.md#guided-docker-maintenance)
+- Reduce Docker health check overhead and back off when a host agent loses connectivity.
+
 ## v1.6.0
 
 - Start with shortcuts, service integrations or monitored machines. The overview and navigation adapt to available data.

@@ -10,7 +10,8 @@ from threading import Lock, Thread
 from time import monotonic
 from urllib.parse import urlsplit
 
-from src.profile_store import identifier, require, replace_file
+from src import vault
+from src.profile_store import identifier, require
 
 PATHS = {
     'docker': '/containers/json?all=1',
@@ -22,10 +23,22 @@ PATHS = {
     'sonarr': '/api/v3/queue?page=1&pageSize=1',
     'radarr': '/api/v3/queue?page=1&pageSize=1',
     'qbittorrent': '/api/v2/transfer/info',
+    'emby': '/Sessions',
+    'lidarr': '/api/v1/queue?page=1&pageSize=1',
+    'readarr': '/api/v1/queue?page=1&pageSize=1',
+    'prowlarr': '/api/v1/indexer',
+    'seerr': '/api/v1/request/count',
+    'portainer': '/api/endpoints',
+    'homeassistant': '/api/states',
+    'prometheus': '/api/v1/targets?state=active',
+    'alertmanager': '/api/v2/alerts',
+    'traefik': '/api/http/routers',
+    'immich': '/api/server/statistics',
     'json': '',
 }
 HEADERS = {'sonarr':'X-Api-Key', 'radarr':'X-Api-Key', 'plex':'X-Plex-Token',
-           'jellyfin':'X-Emby-Token', 'pihole':'X-FTL-SID'}
+           'jellyfin':'X-Emby-Token', 'pihole':'X-FTL-SID', 'emby':'X-Emby-Token',
+           **dict.fromkeys(('lidarr','readarr','prowlarr','seerr','portainer','immich'), 'X-Api-Key')}
 
 
 def address(value):
@@ -91,7 +104,7 @@ def metrics(source, data):
         guests = [x for x in rows if x['type'] in ('qemu','lxc')]
         values = {'Nodes':sum(x['type']=='node' for x in rows),
                   'Running':sum(x.get('status')=='running' for x in guests),'Guests':len(guests)}
-    elif kind == 'jellyfin':
+    elif kind in ('jellyfin','emby'):
         require(isinstance(data,list))
         values = {'Playing':sum(bool(x.get('NowPlayingItem')) for x in data),'Sessions':len(data)}
     elif kind == 'plex':
@@ -100,10 +113,30 @@ def metrics(source, data):
         values = {'Queries':data['queries']['total'],'Blocked':data['queries']['blocked']}
     elif kind == 'adguard':
         values = {'Queries':data['num_dns_queries'],'Blocked':data['num_blocked_filtering']}
-    elif kind in ('sonarr','radarr'):
+    elif kind in ('sonarr','radarr','lidarr','readarr'):
         values = {'Queue':data['totalRecords']}
     elif kind == 'qbittorrent':
         values = {'Down B/s':data['dl_info_speed'],'Up B/s':data['up_info_speed']}
+    elif kind == 'immich':
+        values = {'Photos':data['photos'], 'Videos':data['videos']}
+    elif kind == 'seerr':
+        values = {'Requests':data['total'], 'Pending':data['pending']}
+    elif kind == 'prometheus':
+        rows = data['data']['activeTargets']
+        require(isinstance(rows, list))
+        values = {'Targets':len(rows), 'Up':sum(row['health']=='up' for row in rows)}
+    elif kind in ('portainer','prowlarr','homeassistant','traefik','alertmanager'):
+        require(isinstance(data, list))
+        if kind == 'portainer':
+            values = {'Environments':len(data), 'Up':sum(row['Status']==1 for row in data)}
+        elif kind == 'prowlarr':
+            values = {'Indexers':len(data), 'Enabled':sum(row['enable'] is True for row in data)}
+        elif kind == 'homeassistant':
+            values = {'Entities':len(data), 'Unavailable':sum(row['state']=='unavailable' for row in data)}
+        elif kind == 'traefik':
+            values = {'HTTP routers':len(data), 'Enabled':sum(row['status']=='enabled' for row in data)}
+        else:
+            values = {'Alerts':len(data), 'Active':sum(row['status']['state']=='active' for row in data)}
     elif kind == 'json':
         values = {}
         for label,path in source['fields'].items():
@@ -179,7 +212,7 @@ class Integrations:
         self.store = store
         self.revision = secrets.token_hex(16)
         if store and store.exists():
-            saved = json.loads(store.read_bytes())
+            saved, migrate = vault.load(store)
             require(isinstance(saved, list) and len(saved)+len(sources) <= 24)
             for item in saved:
                 require(isinstance(item, dict))
@@ -187,6 +220,9 @@ class Integrations:
                 self._validate(item, credential)
                 require(item['id'] not in self.sources)
                 self.sources[item['id']] = dict(item, credential=credential)
+            if migrate:
+                vault.save(store, [v for k,v in self.sources.items() if k not in self.fixed])
+        self.testing = False
         self.results = {}
         self.pending = set()
         self.lock = Lock()
@@ -212,6 +248,35 @@ class Integrations:
                     items.append(public)
             return dict(items=items, revision=self.revision)
 
+    def _candidate(self, payload, key):
+        item = payload['source']
+        require(isinstance(item, dict) and 'id' not in item)
+        item = dict(item, id=key)
+        previous = self.sources.get(key, {})
+        credential = payload.get('credential', previous.get('credential', ''))
+        # Never forward a stored key to a different endpoint or adapter.
+        if credential and 'credential' not in payload:
+            require(all(item[k] == previous[k] for k in ('url','type')))
+        self._validate(item, credential)
+        return dict(item, credential=credential)
+
+    def test(self, payload):
+        # Validate exactly like Save. Never consult an environment key for a draft.
+        with self.lock:
+            if payload['revision'] != self.revision:
+                return None
+            key = payload.get('id')
+            require(key is None or (key in self.sources and key not in self.fixed))
+            candidate = self._candidate(payload, key or 'ui_preview')
+            if self.testing:
+                return {'status':'busy'}
+            self.testing = True
+        try:
+            return {'status':self._probe(candidate, preview=True)['status']}
+        finally:
+            with self.lock:
+                self.testing = False
+
     def change(self, payload):
         require(self.store and isinstance(payload, dict))
         with self.lock:
@@ -230,30 +295,20 @@ class Integrations:
                 del updated[key]
             else:
                 require(op in ('add','edit'))
-                item = payload['source']
-                require(isinstance(item, dict) and 'id' not in item)
-                item = dict(item, id=key)
-                previous = updated.get(key, {})
-                credential = payload.get('credential', previous.get('credential', ''))
-                # Never forward a stored key to a different endpoint or adapter.
-                if credential and 'credential' not in payload:
-                    require(all(item[k] == previous[k] for k in ('url','type')))
-                self._validate(item, credential)
-                updated[key] = dict(item, credential=credential)
+                updated[key] = self._candidate(payload, key)
             saved = [v for k,v in updated.items() if k not in self.fixed]
-            replace_file(self.store, json.dumps(saved).encode())
+            vault.save(self.store, saved)
             self.sources = updated
             self.results.pop(key, None)
             self.revision = secrets.token_hex(16)
             return True
 
-    def _poll(self, key, source=None):
-        if source is None:
-            source = self.sources[key]
+    @staticmethod
+    def _probe(source, preview=False):
         result = dict(status='offline', metrics={}, apps=[])
         try:
             raw = request(source)
-            result = dict(status='reachable',metrics=metrics(source,raw),apps=discover(source,raw))
+            result = dict(status='reachable',metrics=metrics(source,raw),apps=[] if preview else discover(source,raw))
         except HTTPException as error:
             if str(error) in ('HTTP 401','HTTP 403'):
                 result['status'] = 'unauthorized'
@@ -263,6 +318,14 @@ class Integrations:
             pass
         except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
             result['status'] = 'invalid'
+        return result
+
+    def _poll(self, key, source=None):
+        if source is None:
+            source = self.sources[key]
+        result = dict(status='offline', metrics={}, apps=[])
+        try:
+            result = self._probe(source)
         finally:
             with self.lock:
                 if self.sources.get(key) is source:

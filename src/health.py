@@ -54,6 +54,8 @@ class HealthChecks:
                 self.pending.discard(target)
 
     def merge(self, data, config, launcher):
+        if not self.targets:
+            return
         links = {a['id']: a.get('href') for g in config['groups'] for a in g['services']}
         for key, edit in launcher.get('edits', {}).items():
             if edit.get('custom') or key in links:
