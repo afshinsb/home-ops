@@ -66,7 +66,7 @@ class PermissionTest(unittest.TestCase):
             self.request('/api/background', 401, {}, 'photo')
             self.request('/api/restore', 401, {}, 'backup')
             self.request('/api/undo', 401, {}, 'backup')
-            for op in ('edit','details','share','password','revoke'):
+            for op in ('edit','details','share','preview','password','revoke','revoke-one','devices','check'):
                 self.request('/api/access/'+op, 401, {})
         private()
         password = secrets.token_urlsafe()

@@ -2,12 +2,75 @@
 .ac-entry {
   --card:#1c1d21;--text:#f6f4ef;--muted:#b6b7bc;--aqua:#f0be85;--bad:#ffaaa0;
   --edge:#393a40;--hover:#ffffff09;--bg:#141519;--good:#b1cd9d;
-  display:grid;place-items:center;min-height:100dvh;box-sizing:border-box;padding:28px 14px;
+  display:grid;place-items:center;min-height:100dvh;box-sizing:border-box;padding:28px 14px;isolation:isolate;
   color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-  background:radial-gradient(ellipse at 28% 0%,#49332766,transparent 54%),
-    radial-gradient(ellipse at 100% 100%,#26364788,transparent 60%),#111215
+  background:#161a36
 }
-.ac-shell,#home-ops #ac-admin {
+.ac-scenery{position:fixed;inset:0;overflow:hidden;z-index:-1;background:radial-gradient(ellipse 60% 33% at 73% 48%,#ffdfae 0%,#ffb08c96 37%,transparent 82%),linear-gradient(#141e46,#575589 24%,#db8997 43%,#fbc1a9 54%,#19193b 80%)}
+.ac-scenery svg{position:absolute;inset:-1%;width:102%;height:102%;filter:blur(2px)}
+.ac-sun{position:absolute;left:73%;top:43%;transform:translate(-50%,-50%);width:7vmin;aspect-ratio:1;border-radius:50%;background:#fff3cf;box-shadow:0 0 6vmin #ffdaa8,0 0 13vmin #ffce8f}
+.ac-time{display:none}
+.ac-entry[data-mode=login]{grid-template-rows:1fr auto 1fr;align-content:center;padding:0 16px;--muted:#f4f4fb;--text:white;--aqua:white}
+.ac-entry[data-mode=login] .ac-time{display:block;text-align:center;align-self:start;margin-top:9dvh;color:#fffef9ed;text-shadow:0 2px 16px #17133340;font-size:clamp(16px,2.4vmin,22px);font-weight:500;letter-spacing:-.025em}
+.ac-time time{display:block;font-size:clamp(68px,12vmin,118px);font-weight:600;line-height:1.05;letter-spacing:-.06em;font-variant-numeric:tabular-nums;padding-right:.06em}
+.ac-entry[data-mode=login] .ac-shell{grid-row:2;margin-top:35dvh;background:none;box-shadow:none;border:0;width:min(100%,256px);padding:0;text-align:center;text-shadow:0 1px 6px #10132999}
+.ac-avatar{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 12px;border-radius:50%;background:linear-gradient(145deg,#ffffff50,#ffffff0d),#34335666;box-shadow:inset 0 0 0 1px #ffffff61,0 4px 16px #14163533;backdrop-filter:blur(16px)}
+.ac-avatar svg{width:39px;height:39px}
+.ac-entry[data-mode=login] h1{font-size:19px;letter-spacing:.06em;font-weight:650;margin-bottom:17px}
+.ac-entry[data-mode=login] form{gap:9px}
+.ac-entry .ac-unlock{position:relative;border-radius:24px;background:#ffffff25;box-shadow:inset 0 0 0 1px #ffffff4d,0 3px 14px #0d102217;backdrop-filter:blur(18px)}
+.ac-entry .ac-unlock input{background:transparent;border:0;border-radius:24px;padding:0 49px 0 19px;min-height:46px}
+.ac-entry .ac-unlock input:focus{outline:2px solid #ffffff96;outline-offset:1px}
+.ac-unlock input::placeholder{color:#ffffffdf;font-size:14px}
+.ac-entry .ac-unlock button{display:grid;place-items:center;position:absolute;right:6px;top:6px;border-radius:50%;width:34px;min-height:34px;padding:0;border:1px solid #ffffff61;background:#ffffff29}
+.ac-entry .ac-unlock button:hover{background:#ffffff50}
+.ac-unlock button:disabled{opacity:.5}
+.ac-entry[data-mode=login] .ac-quiet{margin:6px auto 0;font-size:13px;text-shadow:inherit;justify-content:center}
+.ac-entry[data-mode=login] .ac-quiet:hover{text-decoration:underline;text-underline-offset:3px}
+.ac-entry[data-mode=login] [role=alert]{color:#ffe2d9;font-size:13px}
+.ac-entry:not([data-mode=login]){
+  color-scheme:dark;--glass:#16182c8f;--text:#fff;--muted:#f3f3fb;--edge:#ffffff47;--hover:#ffffff16;
+  --aqua:#fff;--bg:#191931;--bad:#ffdbd4;--primary:#ffffffea;--ink:#22253d
+}
+@media(prefers-color-scheme:light){
+  .ac-entry:not([data-mode=login]){
+    color-scheme:light;--glass:#fffaf6a1;--text:#16182a;--muted:#35364a;--edge:#28254c30;--hover:#ffffff50;
+    --aqua:#333056;--bg:#faf8ff;--bad:#841429;--primary:#292946ed;--ink:white;--good:#146842
+  }
+  .ac-entry[data-mode=login] .ac-unlock{color-scheme:light;color:#16182a;background:#ffffffb8}
+  .ac-entry[data-mode=login] .ac-unlock input::placeholder{color:#37384a}
+  .ac-entry[data-mode=login] .ac-unlock button{background:#292946ed;color:white;border:0}
+}
+.ac-entry:not([data-mode=login]) .ac-shell{
+  background:linear-gradient(145deg,#ffffff14,transparent 58%),var(--glass);
+  -webkit-backdrop-filter:blur(24px) saturate(135%);backdrop-filter:blur(24px) saturate(135%);
+  border:1px solid #ffffff52;box-shadow:inset 0 1px #ffffff24,0 18px 64px #090c283b;
+  padding:clamp(18px,4vw,28px);width:min(100%,390px)
+}
+.ac-entry:not([data-mode=login]) .ac-brand{margin-bottom:17px;font-size:12px}
+.ac-entry .ac-brand>span{width:35px;height:35px;border-radius:12px}
+.ac-entry .ac-brand svg{width:24px}
+.ac-entry:not([data-mode=login]) h1{font-size:22px;margin-bottom:9px}
+.ac-entry:not([data-mode=login]) form{gap:11px;font-size:13px}
+.ac-entry:not([data-mode=login]) .ac-field{gap:4px}
+.ac-entry:not([data-mode=login]) small{font-size:12px}
+.ac-entry:not([data-mode=login]) input{min-height:39px;border-radius:12px}
+.ac-entry:not([data-mode=login]) button.ac-primary{background:var(--primary);color:var(--ink);border-radius:22px;justify-content:center;min-height:41px}
+.ac-entry:not([data-mode=login]) button.ac-quiet{margin-top:8px;border-radius:20px;justify-content:center}
+.ac-entry:not([data-mode=login]) button.ac-quiet:hover{background:var(--hover);color:var(--text)}
+.ac-entry:not([data-mode=login]) button:disabled{opacity:.6}
+.ac-entry .ac-help{font-size:13px;border-radius:12px;background:var(--hover);border:1px solid var(--edge)}
+.ac-entry .ac-help summary{cursor:pointer;padding:10px 12px;font-weight:600}
+.ac-entry .ac-help ol{padding:0 13px 0 30px;margin:0}
+.ac-entry .ac-help li+li{margin-top:6px}
+.ac-entry .ac-help code{display:block;user-select:all;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;background:var(--hover);border-radius:8px;padding:7px;margin:5px 0}
+.ac-entry .ac-help p{font-size:12px;padding:9px 13px 12px}
+@media(max-height:680px){
+ .ac-entry[data-mode=login] .ac-time{display:none}
+ .ac-entry[data-mode=login] .ac-shell{margin:14px 0}
+ .ac-scenery::after{content:'';position:absolute;inset:0;background:#10143455}
+}
+.ac-shell {
   color:var(--text);background:linear-gradient(150deg,#ffffff05,transparent 54%),var(--card);
   border:1px solid var(--edge);border-radius:25px;box-shadow:0 22px 68px #0004;
   box-sizing:border-box;line-height:1.45;text-align:left
@@ -22,21 +85,20 @@
   background:color-mix(in srgb,var(--aqua) 11%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--aqua) 22%,transparent)
 }
 .ac-shell h1 {font-size:25px;line-height:1.2;letter-spacing:-.04em;margin:0 0 16px}
-:is(.ac-shell,#home-ops #ac-admin) :is(form,.ac-field,.ac-list>label>span,.ac-list>div>span) {display:grid;min-width:0;gap:7px}
-:is(.ac-shell,#home-ops #ac-admin) form {gap:15px;margin:0}
-:is(.ac-shell,#home-ops #ac-admin) :is(p,small) {color:var(--muted);margin:0;overflow-wrap:anywhere;font-weight:400}
+.ac-shell :is(form,.ac-field,.ac-list>label>span,.ac-list>div>span) {display:grid;min-width:0;gap:7px}
+.ac-shell form {gap:15px;margin:0}
+.ac-shell :is(p,small) {color:var(--muted);margin:0;overflow-wrap:anywhere;font-weight:400}
 .ac-shell small {font-size:13px}
-.ac-shell code {white-space:pre-wrap;overflow-wrap:anywhere;display:block;font:12px/1.6 ui-monospace,monospace;border-radius:12px;padding:12px;background:var(--bg);color:var(--aqua);user-select:all}
-:is(.ac-shell,#home-ops #ac-admin) .ac-field {font-weight:550}
-:is(.ac-shell,#home-ops #ac-admin) :is(input,select,button) {
+.ac-shell .ac-field {font-weight:550}
+.ac-shell :is(input,select,button) {
   font:inherit;color:inherit;min-width:0;border-radius:11px;border:1px solid var(--edge);
   background:var(--hover);min-height:36px;padding:7px 11px;box-sizing:border-box
 }
 .ac-shell input {width:100%;font-size:16px;min-height:44px}
-:is(.ac-shell,#home-ops #ac-admin) :is(select,button){cursor:pointer}
-:is(.ac-shell,#home-ops #ac-admin) :is(button,a):hover {filter:brightness(1.12)}
-:is(.ac-shell,#home-ops #ac-admin) :focus-visible {outline:2px solid var(--aqua);outline-offset:2px}
-:is(.ac-shell,#home-ops #ac-admin) button.ac-primary {
+.ac-shell :is(select,button){cursor:pointer}
+.ac-shell :is(button,a):hover {filter:brightness(1.12)}
+.ac-shell :focus-visible {outline:2px solid var(--aqua);outline-offset:2px}
+.ac-shell button.ac-primary {
   background:var(--aqua);color:var(--bg);font-weight:650;border:0;padding-inline:15px
 }
 .ac-shell button.ac-primary {min-height:45px;margin-top:4px;display:flex;align-items:center;justify-content:space-between}
@@ -44,17 +106,18 @@
 .ac-shell button.ac-quiet {margin:12px auto 0;color:var(--muted);font-size:13px}
 .ac-shell button#ac-recover {border:0;background:none}
 .ac-shell button#ac-guest {width:100%;justify-content:center}
-#home-ops #ac-confirm {width:min(335px,calc(100% - 24px));font-size:12px;padding:20px}
+#home-ops #ac-confirm {width:min(335px,calc(100% - 24px));font-size:12px;padding:20px;background:var(--tint,var(--card));-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
 #home-ops #ac-confirm h1 {font-size:19px}
 #home-ops #ac-confirm .ac-actions {justify-content:flex-end}
 #home-ops #ac-confirm::backdrop {background:#08091060;backdrop-filter:blur(7px)}
-#home-ops #ac-confirm input {background:var(--bg);color:var(--text)}
-#home-ops #ac-confirm .ac-primary {min-height:36px}
-.ac-shell [role=alert],#home-ops #ac-admin .ac-error {color:var(--bad)}
+#home-ops #ac-confirm input {background:var(--hover);color:var(--text)}
+#home-ops #ac-confirm button{border-radius:20px}
+#home-ops #ac-confirm .ac-primary {min-height:36px;color:var(--aqua);background:color-mix(in srgb,var(--aqua) 12%,transparent);border:1px solid color-mix(in srgb,var(--aqua) 27%,transparent);margin:0}
+.ac-shell [role=alert] {color:var(--bad)}
 .ac-shell [role=alert]:empty,#home-ops .ac-message:empty {display:none}
 .ac-heading {justify-content:space-between}
 .ac-heading h1 {margin:0}
-:is(.ac-shell,#home-ops #ac-admin) .ac-heading small {background:var(--hover);padding:4px 10px;border:1px solid var(--edge);border-radius:50px;font-weight:550}
+.ac-shell .ac-heading small {background:var(--hover);padding:4px 10px;border:1px solid var(--edge);border-radius:50px;font-weight:550}
 .ac-links {display:grid;margin-top:20px;gap:6px}
 .ac-links a {color:var(--text);border-radius:14px;padding:10px;background:var(--hover);text-decoration:none}
 .ac-links a span {width:34px;height:34px;flex:none;font-weight:650;text-transform:uppercase;border-radius:10px}
@@ -64,41 +127,3 @@
 .ac-links i:is([data-status=healthy],[data-status=reachable]) {background:var(--good)}
 .ac-links i:is([data-status=offline],[data-status=down]) {background:var(--bad)}
 .ac-links i[data-status=degraded] {background:var(--aqua)}
-#home-ops #ac-admin {width:min(440px,calc(100% - 20px));padding:18px;max-height:73dvh;font-size:12px}
-#home-ops #ac-admin[open] {display:flex;flex-direction:column;gap:15px}
-#home-ops #ac-admin::backdrop {background:#08091060;backdrop-filter:blur(7px)}
-#home-ops #ac-admin .ac-top>span {width:32px;height:32px;border-radius:10px}
-#home-ops #ac-admin h2 {margin:0;font-size:16px;font-weight:670;letter-spacing:-.02em}
-#home-ops #ac-admin h3 {margin:0;font-size:14px;font-weight:650}
-#home-ops #ac-admin .ac-close {margin-left:auto;font-size:20px;line-height:1;width:30px;min-height:30px;padding:0;border:0;border-radius:50%;color:var(--muted)}
-#home-ops #ac-admin .ac-nav {display:flex;background:var(--bg);border-radius:13px;padding:3px;gap:3px}
-#home-ops #ac-admin .ac-nav button {flex:1;border:0;background:none;color:var(--muted);min-height:31px;padding-inline:3px}
-#home-ops #ac-admin .ac-nav [aria-pressed=true] {color:var(--text);background:var(--card);box-shadow:0 1px 6px #0002;font-weight:600}
-#home-ops #ac-admin .ac-content {overflow:auto;padding:4px;min-height:0;display:flex;flex-direction:column;gap:12px}
-#home-ops #ac-admin .ac-list {display:grid;max-height:clamp(150px,26dvh,300px);overflow:auto;scrollbar-width:thin}
-#home-ops #ac-admin .ac-list label[hidden]{display:none}
-#home-ops #ac-admin select.ac-shared {color:var(--aqua);border-color:color-mix(in srgb,var(--aqua) 53%,transparent)}
-#home-ops #ac-admin .ac-search {width:100%}
-#home-ops #ac-admin form {gap:10px}
-#home-ops #ac-admin form:has(.ac-list) {display:flex;flex-direction:column;min-height:0}
-#home-ops #ac-admin form:has(.ac-list)>:not(.ac-list) {flex:none}
-#home-ops #ac-admin form .ac-list {min-height:86px;flex:1 1 auto}
-#home-ops #ac-admin .ac-heading small {white-space:nowrap}
-#home-ops #ac-admin .ac-heading h3 {font-size:13px}
-#home-ops #ac-admin .ac-list>label,#home-ops #ac-admin .ac-list>div {justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
-#home-ops #ac-admin .ac-list>label>span,#home-ops #ac-admin .ac-list>div>span {gap:2px}
-#home-ops #ac-admin select {font-size:11px;padding-inline:6px;flex:none}
-#home-ops #ac-admin option {background:var(--bg);color:var(--text)}
-#home-ops #ac-admin small {font-size:11px}
-#home-ops #ac-admin .ac-actions {justify-content:space-between;flex-wrap:wrap}
-#home-ops #ac-admin .ac-actions button {padding-inline:9px;font-size:11px}
-#home-ops #ac-admin .ac-message,#home-ops #ac-admin .ac-list b {color:var(--good)}
-#home-ops #ac-admin .ac-message.ac-error {color:var(--bad)}
-#home-ops #ac-admin .ac-confirm[hidden] {display:none}
-#home-ops #ac-admin button:disabled {opacity:.55;cursor:wait}
-@media(max-width:500px){
-  #home-ops #ac-admin[open]{padding:12px;gap:10px}
-  #home-ops #ac-admin .ac-heading small {font-size:10px;padding:4px 7px}
-  #home-ops #ac-admin .ac-actions{gap:6px}
-  #home-ops #ac-admin .ac-actions button{flex:1;padding-inline:4px}
-}

@@ -8,7 +8,7 @@ function selectBoard(id) {
   paint();
 }
 const boards=()=>profile.boards?.value?.items || [];
-const boardNow=()=>options.workspace && boards().find(b=>b.id===selectedBoard);
+const boardNow=()=>options.workspace ? boards().find(b=>b.id===selectedBoard) : undefined;
 const sources=()=>state.data.integrations || [];
 function autoIcon(name,link) {
   const text=(name+' '+link).toLowerCase();

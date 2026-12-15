@@ -18,17 +18,17 @@
 
 ## Install HOME OPS
 
-Download **compose.install.yaml** and a prebuilt image from [v1.5.0](https://github.com/afshinsb/home-ops/releases/tag/v1.5.0). Choose **amd64** for Intel or AMD and **arm64** for Apple Silicon or a 64-bit Raspberry Pi. Docker Desktop should use Linux containers.
+Download **compose.install.yaml** and a prebuilt image from [v1.5.1](https://github.com/afshinsb/home-ops/releases/tag/v1.5.1). Choose **amd64** for Intel or AMD and **arm64** for Apple Silicon or a 64-bit Raspberry Pi. Docker Desktop should use Linux containers.
 
 ```sh
-docker load -i home-ops-1.5.0-linux-amd64.tar.gz
+docker load -i home-ops-1.5.1-linux-amd64.tar.gz
 docker compose -f compose.install.yaml up -d
 docker compose -f compose.install.yaml exec dashboard python server.py --pair
 ```
 
 Use the arm64 filename on ARM. Open [HOME OPS](http://127.0.0.1:8080/), enter the one-time code from your terminal and create your admin password. Choose your theme and layout, then add your first app. The volume `home-ops-profile` keeps settings, apps and wallpaper across container replacements. Keep the loopback binding.
 
-**Upgrading from v1.3?** Back up the volume first. The first sign-in requires terminal access. Use the shield in Settings to manage guest links, passwords and sessions. [Administration and recovery](docs/guide.md#administration)
+**Upgrading from v1.3?** Back up the volume first. The first sign-in requires terminal access. Use **Settings → Administration** to manage guest links, passwords and sessions. [Administration and recovery](docs/guide.md#administration)
 
 Prefer Python? From the release ZIP run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
 
@@ -54,7 +54,7 @@ In the installer, choose **All apps → Workspace**. Make a dashboard for movie 
 
 **Settings → Administration**
 
-<img src="docs/administration.png" alt="The administrator shares two of four example apps">
+<img src="docs/administration.png" alt="Guest Permissions in Settings with two example apps shared">
 
 </td>
 <td valign="top">

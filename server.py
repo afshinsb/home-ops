@@ -18,7 +18,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -356,7 +356,9 @@ def serve(args):
             try:
                 if access and self.path.startswith('/api/access/') and kind == 'access':
                     result, self.new_token = access.action(self.path[12:], read_change(self),
-                                                           self.session(), available)
+                                                           self.session(), available,
+                                                           agent=self.headers.get('User-Agent', '')[:512],
+                                                           readings=readings)
                     return self.send_json(result)
                 if not profile or (access and not access.signed_in(self.session())):
                     return self.send_error(401)

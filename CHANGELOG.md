@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5.1
+
+- Search Settings in a desktop sidebar or a grouped mobile list. About shows the installed version and the latest release after a check.
+- Sign in on a new welcome screen with setup and recovery instructions for your installation.
+- Filter guest permissions by category, edit multiple apps together and preview what guests will see. Stale permission changes are rejected.
+- Identify the current browser, review activity and sign out individual sessions from Settings.
+
 ## v1.5.0
 
 **Dashboards, service integrations and configuration backups in one release.**

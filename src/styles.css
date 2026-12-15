@@ -536,10 +536,6 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 
 
 #home-ops .settings-body{padding-top:0;padding-bottom:12px}
-#home-ops .settings-tabs{display:grid;position:relative;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--edge);margin-bottom:4px}
-#home-ops .settings-tabs button{border:0;border-bottom:2px solid transparent;background:none;padding:12px 0 10px;font-size:13px;font-weight:500;color:var(--muted)}
-#home-ops .settings-tabs button:hover{color:var(--text)}
-#home-ops .settings-tabs button[aria-selected=true]{color:var(--aqua)}
 #home-ops .settings-body [role=tabpanel]{min-height:238px}
 #home-ops .settings-body .ho-setting:last-child{border:0}
 #home-ops .settings-body .ho-setting{min-height:60px}
@@ -547,7 +543,6 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops .settings-body .overview-controls legend{font-size:12px;padding:0}
 #home-ops .settings-body .overview-controls input{margin:0}
 @media(max-width:600px){
- #home-ops .settings-tabs button{font-size:12px}
  #home-ops .settings-body [role=tabpanel]{min-height:0}
  #home-ops .settings-body .ho-setting{padding:12px 0;gap:8px}
  #home-ops .settings-body .ho-segment{display:flex;width:100%}
@@ -578,11 +573,6 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
  #home-ops .launcher[data-layout=grid] .ho-app-link{min-height:calc(36px + 10px * var(--spacing-y))}
 }
 
-#home-ops .settings-tabs::after{content:'';position:absolute;bottom:-1px;left:0;height:2px;width:calc(100% / 3);background:var(--aqua);transform:translateX(calc(100% * var(--tab-index)));transition:transform .33s cubic-bezier(.2,.75,.2,1)}
-#home-ops .settings-viewport{overflow:clip;touch-action:pan-y pinch-zoom}
-#home-ops .settings-track{display:flex;align-items:stretch;transform:translateX(calc(-100% * var(--tab-index) + var(--drag,0px)));transition:transform .33s cubic-bezier(.2,.75,.2,1)}
-#home-ops .settings-track.dragging{transition:none;user-select:none}
-#home-ops .settings-track [role=tabpanel]{flex:0 0 100%;min-width:0;min-height:0;max-height:calc(80dvh - 198px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;position:relative;padding-inline:3px}
 #home-ops .settings-track .accent-picker{position:relative;z-index:2}
 #home-ops .settings-track .swatches{position:absolute;right:0;top:100%;width:min(100%,259px);padding:10px;background:var(--card);border:1px solid var(--edge);border-radius:10px;box-shadow:0 8px 25px #0003}
 #home-ops .settings-track .swatches button{outline-offset:0}
@@ -590,12 +580,10 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops .preview-item>svg{color:var(--aqua)}
 #home-ops .preview-measure{position:fixed;visibility:hidden;pointer-events:none;top:0;left:0}
 #home-ops .settings-body input[type=range]{touch-action:none}
-@media(prefers-reduced-motion:reduce){#home-ops .settings-tabs::after{transition:none}}
 
 @media(max-width:390px){
  #home-ops{--gutter:10px}
  #home-ops .settings-body{padding-inline:9px}
- #home-ops .settings-tabs button{font-size:11px}
  #home-ops .settings-body .ho-segment button{padding:0 3px}
  #home-ops .settings-body .icon-adjust{grid-template-columns:78px 1fr}
  #home-ops .settings-track .icon-controls{gap:3px}
@@ -611,7 +599,6 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
  #home-ops .actions{margin-left:auto}
  #home-ops [data-layout=shelves] .ho-app-grid{grid-template-columns:1fr}
 }
-#home-ops .settings-track [role=tabpanel]{touch-action:pan-y pinch-zoom}
 #home-ops .settings-body .ho-setting{min-height:49px}
 #home-ops .settings-body .icon-adjust{min-height:41px}
 #home-ops .settings-body .shape-setting{padding-block:5px}
@@ -688,15 +675,9 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops #ho-dialog [data-action=close],#home-ops #ho-dialog .icon-controls button{border-radius:9px;color:var(--sub);transition:color .15s,background .15s}
 #home-ops #ho-dialog :is([data-action=close],.icon-controls button):hover{background:var(--edge-soft);color:var(--text)}
 #home-ops #ho-dialog .icon-controls button:active svg{transform:rotate(-45deg)}
-#home-ops #ho-dialog .settings-tabs{display:grid;gap:0;align-self:stretch;align-items:center;margin:-10px 0 -10px auto;border:0}
-#home-ops #ho-dialog .settings-tabs::after{bottom:0;height:2px;border-radius:3px}
-#home-ops #ho-dialog .settings-tabs button{padding:11px 7px;border:0;font-size:12px;font-weight:500}
-#home-ops #ho-dialog .settings-tabs button[aria-selected=true]{color:var(--text)}
 #home-ops #ho-dialog .settings-body{padding:6px 18px 16px}
-#home-ops #ho-dialog .settings-track [role=tabpanel]{max-height:calc(80dvh - 159px);scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
 #home-ops #ho-dialog .settings-body :is(strong,legend){font-size:12.5px;font-weight:490;letter-spacing:-.012em}
 #home-ops #ho-dialog .ho-setting,#home-ops #ho-dialog .accent-picker{border:0}
-#home-ops #ho-dialog .ho-setting:has(select){border-bottom:1px solid var(--edge-soft)}
 #home-ops #ho-dialog .ho-segment{background:var(--well);border:0;border-radius:10px;padding:3px}
 #home-ops #ho-dialog .ho-segment button{display:flex;align-items:center;justify-content:center;gap:6px;height:28px;border:0;border-radius:8px;transition:background .18s,color .18s}
 #home-ops #ho-dialog :is(.ho-segment,.shape-options) button:hover{background:var(--edge-soft);color:var(--text)}
@@ -805,9 +786,6 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 @media(max-width:660px){
  #home-ops #ho-dialog .ho-dialog-head{gap:8px;padding:8px 12px}
  #home-ops #ho-dialog .settings-body{padding:6px 10px 12px}
- #home-ops #ho-dialog .ho-dialog-head:has(.settings-tabs){flex-wrap:wrap;padding-bottom:0;row-gap:0}
- #home-ops #ho-dialog .settings-tabs{order:3;flex:1 0 100%;margin:0}
- #home-ops #ho-dialog .settings-track [role=tabpanel]{max-height:calc(80dvh - 198px)}
  #home-ops #ho-dialog .settings-body .ho-setting:has(.ho-segment),#home-ops #ho-dialog .shape-setting{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
  #home-ops #ho-dialog .settings-body .ho-segment{width:100%}
  #home-ops #ho-dialog .ho-segment button{flex:1;padding:0 3px;gap:4px}
@@ -871,8 +849,6 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
  #home-ops[data-theme=paper] .wallpaper::after{background:#fff2dcba}
  #home-ops[data-theme=light] .wallpaper::after{background:#f3f7fdb8}
 }
-#home-ops #ho-dialog .settings-tabs{width:min(65%,294px);min-width:0}
-#home-ops #ho-dialog .settings-tabs button{padding-inline:0}
 #home-ops #prefs-background{padding-top:9px}
 #home-ops .photo-preview{position:relative;isolation:isolate;height:clamp(143px,21vh,205px);overflow:hidden;border-radius:14px;background:var(--bg);margin-bottom:6px}
 #home-ops .photo-preview::after{content:"";position:absolute;inset:0;border:1px solid #ffffff20;border-radius:inherit;pointer-events:none}
@@ -889,8 +865,6 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops #prefs-background.photo-off .photo-caption{display:none}
 #home-ops #prefs-background.photo-off .photo-preview::before{content:'Solid color';display:grid;place-items:center;height:100%;font-size:12px;color:var(--muted)}
 @media(max-width:660px){
- #home-ops #ho-dialog .settings-tabs{width:100%}
- #home-ops #ho-dialog .settings-tabs button{font-size:clamp(10px,2.8vw,12px)}
  #home-ops #ho-dialog #prefs-background .ho-setting:has(.ho-segment){display:flex}
  #home-ops #ho-dialog #prefs-background .ho-segment{width:auto}
  #home-ops #ho-dialog #prefs-background .ho-segment button{padding-inline:7px}
@@ -1356,46 +1330,23 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops[data-photo] .ho-credit svg{filter:drop-shadow(0 1px 2px #0009)}
 #home-ops .ho-credit a:is(:hover,:focus-visible){opacity:1;text-decoration:underline;text-underline-offset:3px}
 
-#home-ops #ho-dialog .ho-about-button,#home-ops #ho-about button{
-  display:grid;place-items:center;background:none;color:var(--muted);border:0;
-  width:28px;height:28px;padding:0;border-radius:50%;cursor:pointer
-}
-#home-ops #ho-dialog .ho-about-button{margin-inline:-6px;opacity:.75}
-#home-ops #ho-dialog .ho-about-button:is(:hover,:focus-visible),
-#home-ops #ho-about button:is(:hover,:focus-visible){opacity:1;background:var(--hover);color:var(--text)}
-#home-ops #ho-dialog .ho-dialog-head:has(.settings-tabs)>div:first-child{flex:none}
-#home-ops #ho-setup,#home-ops #ho-about{
+#home-ops #ho-setup{
   width:min(296px,calc(100% - 24px));max-height:calc(80dvh - 20px);padding:0;
   border-radius:22px;border:1px solid var(--rim);color:var(--text);
   background:linear-gradient(155deg,#ffffff0d,transparent 55%),var(--tint);
   backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost);box-shadow:0 20px 55px -15px var(--lift)
 }
-#home-ops[data-solid-popovers] #ho-about{background:var(--card);backdrop-filter:none}
-#home-ops #ho-setup::backdrop,#home-ops #ho-about::backdrop{background:#12151d42;backdrop-filter:blur(5px)}
+#home-ops #ho-setup::backdrop{background:#12151d42;backdrop-filter:blur(5px)}
 #home-ops .about-body{position:relative;text-align:center;padding:24px 16px 0}
-#home-ops #ho-about button{position:absolute;top:9px;right:9px}
 #home-ops .about-mark{
   display:grid;place-items:center;width:50px;height:50px;margin:0 auto 11px;border-radius:15px;
   background:linear-gradient(145deg,color-mix(in srgb,var(--aqua) 24%,var(--card)),var(--card));
   color:var(--aqua);box-shadow:inset 0 0 0 1px var(--rim),0 4px 10px #0001
 }
 #home-ops #about-title{font-size:17px;font-weight:720;letter-spacing:.06em;line-height:1.2}
-#home-ops #ho-about p{margin:0;font-size:12px}
-#home-ops #ho-about .about-version{margin:4px 0 16px;font-size:11px;color:var(--muted)}
-#home-ops .about-author strong{font-weight:600;white-space:nowrap}
-#home-ops .about-profile{display:inline-flex;gap:5px;align-items:center;min-height:24px;font-size:12px;color:var(--aqua)}
-#home-ops .about-release{margin-top:12px;border-top:1px solid var(--edge);font-size:11px;font-weight:500}
-#home-ops .about-release a{display:inline-flex;gap:7px;align-items:center;min-height:39px;color:inherit}
-#home-ops .about-release[data-status] a::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--muted)}
-#home-ops .about-release[data-status=current] a::before{background:var(--good)}
-#home-ops .about-release[data-status=new] a::before{background:var(--aqua)}
-#home-ops #ho-about a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
-@media(prefers-reduced-motion:no-preference){#home-ops #ho-about[open]{animation:glass-in .18s ease-out}}
+#home-ops #prefs-about p{margin:0;font-size:12px}
+#home-ops #prefs-about a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
 
-#home-ops .release-tools{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-size:10px;padding:0 0 12px}
-#home-ops .release-tools span:empty{display:none}
-#home-ops #ho-about .release-tools button{position:static;display:inline-block;width:auto;height:26px;padding:0 10px;border-radius:16px;background:var(--hover);color:var(--aqua);font:inherit;font-weight:600}
-#home-ops #ho-about .release-tools button:disabled{opacity:.6}
 #home-ops #ho-setup{width:min(428px,calc(100% - 24px));background:var(--card);max-height:94dvh}
 #home-ops #ho-setup form{max-height:none;padding:clamp(16px,5vw,28px);gap:14px}
 #home-ops #ho-setup .setup-brand{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.12em;font-weight:700}
@@ -1415,3 +1366,306 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops #ho-setup .layout-actions{margin:6px 0 0;justify-content:flex-end}
 #home-ops #setup-back{margin-right:auto}
 #home-ops #ho-setup [role=alert]:empty{display:none}
+@media(max-width:600px){
+}
+#home-ops #prefs-about .about-body{max-width:320px;margin:auto}
+/* Administration uses the same glass and accent as Settings. */
+#home-ops :is(#prefs-admin,#admin-sheet){
+ --ga-pane:linear-gradient(140deg,color-mix(in srgb,var(--aqua) 7%,transparent),transparent 85%),color-mix(in srgb,var(--card) 41%,transparent);
+ --ga-quiet:color-mix(in srgb,var(--text) 76%,transparent);
+ --ga-line:color-mix(in srgb,var(--text) 13%,transparent);
+ --ga-accent:color-mix(in srgb,var(--aqua) 81%,var(--text));
+ font:12px/1.38 var(--font);color:var(--text);text-align:left
+}
+#home-ops :is(#prefs-admin,#admin-sheet) [hidden]{display:none!important}
+#home-ops :is(#prefs-admin,#admin-sheet) :is(button,select,input){
+ min-width:0;font:inherit;font-size:11.5px;font-weight:540;letter-spacing:-.01em;color:inherit;border-radius:11px;
+ border:1px solid var(--ga-line);padding:5px 9px;min-height:30px;background:color-mix(in srgb,var(--card) 52%,transparent)
+}
+#home-ops :is(#prefs-admin,#admin-sheet) select{cursor:pointer;padding-inline:6px;max-width:100%;text-overflow:ellipsis}
+#home-ops :is(#prefs-admin,#admin-sheet) option{color:var(--text);background:var(--card)}
+#home-ops :is(#prefs-admin,#admin-sheet) input{width:100%;font-weight:430}
+#home-ops :is(#prefs-admin,#admin-sheet) input::placeholder{color:var(--ga-quiet)}
+#home-ops :is(#prefs-admin,#admin-sheet) button{
+ display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap;
+ border-radius:20px;padding-inline:12px;transition:background .14s,box-shadow .14s
+}
+#home-ops :is(#prefs-admin,#admin-sheet) :is(button,select):enabled:hover{background:color-mix(in srgb,var(--aqua) 13%,var(--card));border-color:var(--ga-line)}
+#home-ops :is(#prefs-admin,#admin-sheet) :is(input,button,select):focus-visible{outline:2px solid var(--aqua);outline-offset:1px}
+#home-ops :is(#prefs-admin,#admin-sheet) button.ga-link{background:none;border-color:transparent;color:var(--ga-accent);padding-inline:6px}
+#home-ops :is(#prefs-admin,#admin-sheet) button.ga-primary{background:var(--aqua);color:var(--swatch-tick);border-color:transparent;font-weight:650;padding-inline:16px}
+#home-ops :is(#prefs-admin,#admin-sheet) button.ga-primary:enabled:hover{background:var(--ga-accent);box-shadow:0 3px 12px var(--ga-line)}
+#home-ops :is(#prefs-admin,#admin-sheet) button:disabled{opacity:.48;cursor:default}
+#home-ops :is(#prefs-admin,#admin-sheet) small{color:var(--ga-quiet);font-size:10.5px;line-height:1.4}
+#home-ops :is(#prefs-admin,#admin-sheet) :is(header,footer,.ga-client,.ga-tools,.ga-filter,.ga-pager,.ga-app,.ga-top section>div,h3,.ga-tools label){display:flex;align-items:center;gap:7px;min-width:0}
+#home-ops #prefs-admin h3{margin:0;font-weight:630;font-size:13px;letter-spacing:-.025em}
+#home-ops #prefs-admin h3 svg{color:var(--ga-accent);flex:none}
+#home-ops #prefs-admin .ga-guest header{margin-bottom:6px}
+#home-ops #prefs-admin .ga-guest header button{margin-left:auto;color:var(--ga-accent)}
+#home-ops #prefs-admin .ga-filter input{flex:1}
+#home-ops #prefs-admin .ga-category{width:37%}
+#home-ops #prefs-admin .ga-tools{padding:3px 0 3px 7px}
+#home-ops #prefs-admin .ga-tools label{cursor:pointer;font-size:11px;color:var(--ga-quiet);gap:10px}
+#home-ops #prefs-admin .ga-bulk{margin-left:auto;background:transparent;border-color:transparent;color:var(--ga-accent)}
+#home-ops #prefs-admin .ga-bulk:disabled{color:var(--ga-quiet)}
+#home-ops #prefs-admin input[type=checkbox]{appearance:auto;accent-color:var(--aqua);width:15px;height:15px;min-height:0;flex:none;padding:0;margin:0;cursor:pointer}
+#home-ops #prefs-admin .ga-rows{height:264px}
+#home-ops #prefs-admin .ga-app{height:44px;padding:3px 2px 3px 7px;gap:10px;border-radius:10px}
+#home-ops #prefs-admin .ga-app:has(input:checked){background:color-mix(in srgb,var(--aqua) 9%,transparent)}
+#home-ops #prefs-admin .ga-app select{width:116px;font-size:11px}
+#home-ops #prefs-admin .ga-app:not([data-level=private]) select{color:var(--ga-accent);border-color:color-mix(in srgb,var(--aqua) 35%,transparent)}
+#home-ops #prefs-admin .ga-letter{display:grid;place-items:center;width:27px;height:27px;flex:none;border-radius:9px;color:var(--ga-accent);background:var(--ga-pane);border:1px solid var(--ga-line);font-weight:650}
+#home-ops #prefs-admin .ga-name{flex:1;min-width:0}
+#home-ops #prefs-admin .ga-name :is(strong,small){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#home-ops #prefs-admin .ga-name strong{font-size:12px;font-weight:590}
+#home-ops #prefs-admin footer{padding-top:7px}
+#home-ops #prefs-admin .ga-note{font-size:11px;color:var(--ga-quiet);flex:1;text-align:center}
+#home-ops #prefs-admin .ga-pager{gap:4px}
+#home-ops #prefs-admin .ga-pager button{font-size:17px;line-height:1;width:30px;padding:0}
+#home-ops #prefs-admin .ga-page{font-variant-numeric:tabular-nums}
+#home-ops :is(#prefs-admin,#admin-sheet) .ga-empty{text-align:center;color:var(--ga-quiet);padding:32px 12px}
+#home-ops #admin-sheet header{justify-content:space-between;margin-bottom:12px}
+#home-ops #admin-sheet header button{width:30px;padding:0}
+#home-ops #admin-sheet h2{font-size:17px;letter-spacing:-.03em;margin:0;font-weight:640}
+#home-ops #admin-sheet :is(p,form){margin:0;line-height:1.5}
+#home-ops #admin-sheet p{color:var(--ga-quiet)}
+#home-ops #admin-sheet form,#home-ops #admin-sheet .ac-field{display:grid;gap:10px}
+#home-ops #admin-sheet .ac-field{gap:4px;font-weight:560}
+#home-ops #admin-sheet input{font-size:14px;min-height:36px}
+#home-ops #admin-sheet footer{justify-content:flex-end;margin-top:13px}
+#home-ops #admin-sheet button.ga-danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+#home-ops #admin-sheet [role=alert]:not(:empty){margin-top:10px}
+#home-ops #admin-sheet [role=alert],#home-ops #prefs-admin .ga-error{color:var(--bad)}
+#home-ops #admin-sheet .ga-client small{display:block}
+#home-ops #admin-sheet .ga-client b{color:var(--ga-accent);font-size:11px}
+#home-ops #admin-sheet .ac-links{margin:12px 0}
+#home-ops #admin-sheet .ac-links a{background:var(--well);padding:7px}
+#home-ops #admin-sheet .ac-links strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Single-window preferences */
+#home-ops #ho-dialog:has(.pref-frame){
+ zoom:var(--settings-fit,.9);width:750px;max-width:none;max-height:none;overflow:clip;border-radius:24px;
+ --quiet:color-mix(in srgb,var(--text) 74%,transparent);
+ --layer:color-mix(in srgb,var(--card) 51%,transparent);
+ --wash:color-mix(in srgb,var(--aqua) 13%,transparent);
+ --rule:color-mix(in srgb,var(--text) 10%,transparent)
+}
+#home-ops #ho-dialog .pref-frame{display:grid;grid-template-columns:217px minmax(0,1fr);font-size:13px;line-height:1.4;padding:0}
+#home-ops #ho-dialog .pref-frame [hidden]{display:none!important}
+#home-ops .pref-frame :is(aside,.pref-detail){min-width:0}
+#home-ops .pref-frame aside{padding:17px 12px 14px;background:linear-gradient(150deg,var(--well),transparent)}
+#home-ops .pref-frame :is(aside,.pref-detail)>header{display:flex;align-items:center;justify-content:space-between;min-height:32px}
+#home-ops .pref-frame h2{font-size:19px;letter-spacing:-.036em;line-height:1.3;font-weight:660;margin:0;outline:none}
+#home-ops .pref-frame aside h2{padding-left:9px}
+#home-ops #ho-dialog .pref-frame aside header button,#home-ops .pref-frame .pref-back{display:none}
+#home-ops .pref-frame .pref-find{display:flex;align-items:center;gap:7px;padding:0 10px;height:34px;border-radius:11px;margin:11px 3px 12px;color:var(--quiet);background:color-mix(in srgb,var(--text) 7%,transparent);box-shadow:inset 0 0 0 1px var(--rule)}
+#home-ops .pref-frame .pref-find:focus-within{box-shadow:0 0 0 1px color-mix(in srgb,var(--aqua) 70%,transparent)}
+#home-ops #ho-dialog .pref-find input{font:inherit;color:var(--text);background:none;min-width:0;flex:1;border:0;outline:0;padding:0}
+#home-ops .pref-find input::placeholder{color:var(--quiet)}
+#home-ops .pref-frame nav h3{font-size:11px;color:var(--quiet);font-weight:560;margin:11px 9px 4px}
+#home-ops .pref-frame nav button{display:flex;align-items:center;width:100%;text-align:left;padding:6px 9px;gap:10px;min-height:36px;color:var(--text);font:inherit;font-size:12.5px;font-weight:500;border-radius:11px;background:none;border:0;letter-spacing:-.01em}
+#home-ops .pref-frame nav button:hover{background:var(--hover)}
+#home-ops .pref-frame nav button[aria-current]{background:var(--wash);font-weight:630;box-shadow:inset 0 1px 0 var(--rim)}
+#home-ops .pref-frame nav button i{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;color:white;background:linear-gradient(#ffffff28,#0000000b),var(--badge);box-shadow:inset 0 1px #ffffff44,0 1px 2px #1013251a}
+#home-ops .pref-frame nav b{display:none}
+#home-ops .pref-frame nav p{margin:18px 8px;font-size:12px;color:var(--quiet)}
+#home-ops .pref-detail{padding:17px 22px 20px;background:var(--layer);border-left:1px solid var(--rule)}
+#home-ops .pref-detail>header{margin-bottom:15px}
+#home-ops .pref-frame [data-action=close]{width:30px;height:30px;padding:0;border-radius:50%;background:var(--hover);color:var(--quiet);display:grid;place-items:center;border:0}
+#home-ops .pref-frame [data-action=close]:hover{color:var(--text);background:var(--rule)}
+#home-ops .pref-content{min-height:455px}
+#home-ops .pref-content .pref-page{min-width:0}
+@media(prefers-reduced-motion:no-preference){
+ #home-ops .pref-frame .pref-page:not([hidden]),#home-ops .pref-frame .ga-body:not([hidden]),#home-ops .pref-frame #admin-sheet:not([hidden]){animation:pref-in .2s ease-out}
+ @keyframes pref-in{from{opacity:.25;transform:translateX(5px)}to{opacity:1;transform:none}}
+}
+#home-ops #ho-dialog .pref-frame .ho-setting{padding:12px 4px;border:0;min-height:55px}
+#home-ops #ho-dialog .pref-frame .ho-setting strong{font-weight:530}
+#home-ops #ho-dialog .pref-frame .ho-segment{background:var(--rule);box-shadow:none}
+#home-ops #ho-dialog .pref-frame .ho-segment button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #0001}
+#home-ops #ho-dialog .pref-frame #prefs-appearance .ho-setting:first-child{display:block;padding-top:0}
+#home-ops #ho-dialog .pref-frame [aria-label=Theme]{display:grid;grid-template-columns:repeat(3,1fr);background:none;padding:0;gap:12px;margin:10px 0 3px;width:100%}
+#home-ops #ho-dialog .pref-frame [aria-label=Theme] button{height:auto;display:flex;flex-direction:column;gap:8px;padding:3px 0 5px;box-shadow:none;background:none;position:relative}
+#home-ops #ho-dialog .pref-frame [aria-label=Theme] button svg{display:none}
+#home-ops .pref-frame [aria-label=Theme] button:before{
+ content:"";display:block;width:94%;height:87px;border-radius:11px;box-shadow:inset 0 0 0 1px #0001,0 1px 3px #1111;
+ --preview:#222634;--sample:#ffffff30;
+ background:linear-gradient(90deg,var(--sample) 24%,transparent 24%) 50% 28%/80% 11% no-repeat,
+ linear-gradient(90deg,var(--sample) 29%,transparent 29% 35%,var(--sample) 35% 65%,transparent 65% 71%,var(--sample) 71%) 50% 65%/80% 30% no-repeat,
+ radial-gradient(ellipse at 10% 100%,var(--wash),transparent 82%),var(--preview)
+}
+#home-ops #ho-dialog .pref-frame [data-value="theme/light"]:before{--preview:#ebf1fc;--sample:#a9bbd4}
+#home-ops #ho-dialog .pref-frame [data-value="theme/paper"]:before{--preview:#faecd3;--sample:#d0af82}
+#home-ops #ho-dialog .pref-frame [aria-label=Theme] button[aria-pressed]{box-shadow:none;background:transparent}
+#home-ops #ho-dialog .pref-frame [aria-label=Theme] button:before{
+ background:radial-gradient(circle at 14% 17%,var(--sample) 3%,transparent 3.7%),
+  linear-gradient(var(--sample),var(--sample)) 27% 16%/25% 5% no-repeat,
+  linear-gradient(var(--sample),var(--sample)) 88% 16%/12% 5% no-repeat,
+  linear-gradient(90deg,var(--sample) 29%,transparent 29% 35%,var(--sample) 35% 65%,transparent 65% 71%,var(--sample) 71%) 50% 43%/80% 23% no-repeat,
+  linear-gradient(90deg,var(--sample) 29%,transparent 29% 35%,var(--sample) 35% 65%,transparent 65% 71%,var(--sample) 71%) 50% 82%/80% 23% no-repeat,
+  radial-gradient(ellipse at 10% 100%,var(--wash),transparent 82%),var(--preview)
+}
+#home-ops .pref-frame [aria-label=Theme] [aria-pressed=true]:before{outline:2px solid var(--aqua);outline-offset:2px}
+#home-ops .pref-colors{padding:17px 4px}
+#home-ops .pref-colors>div:first-child{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#home-ops #ho-dialog .pref-colors .swatches{position:static;margin:0;width:100%;max-width:none;grid-template-columns:repeat(7,1fr);justify-items:center;gap:4px;box-shadow:none;background:none;backdrop-filter:none;border:0;padding:0}
+#home-ops #ho-dialog .pref-colors .swatches button{max-width:33px}
+#home-ops #ho-dialog #prefs-icons .shape-setting{display:block}
+#home-ops #ho-dialog #prefs-icons .shape-options{margin:10px 0 0;width:100%;gap:4px}
+#home-ops #ho-dialog #prefs-icons .shape-options button{padding-block:12px}
+#home-ops #ho-dialog #prefs-icons .size-preview{height:142px;margin:10px 0}
+#home-ops #ho-dialog #prefs-icons .icon-adjust{padding-block:7px;min-height:40px}
+#home-ops #ho-dialog #prefs-apps .ho-setting{padding-block:19px}
+#home-ops #ho-dialog #prefs-overview fieldset{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0 18px;margin:0 0 12px;border:none}
+#home-ops #ho-dialog #prefs-overview label{display:flex;align-items:center;gap:8px;border-radius:12px;padding:11px;background:var(--layer)}
+#home-ops #ho-dialog #prefs-overview legend{font-size:14px;font-weight:610}
+#home-ops #ho-dialog #prefs-background .photo-preview{height:146px}
+#home-ops #ho-dialog #prefs-background .ho-setting{min-height:40px;padding-block:6px}
+#home-ops #ho-dialog #prefs-about{display:grid;place-items:center;min-height:400px}
+#home-ops #prefs-about .about-body{width:100%}
+#home-ops #prefs-about .about-mark{height:68px;width:68px;border-radius:19px}
+#home-ops #prefs-about #about-title{font-size:21px}
+#home-ops #prefs-admin .ga-body>p,#home-ops #prefs-admin .ga-password p{margin:5px 0 14px;color:var(--quiet);line-height:1.55}
+#home-ops #prefs-admin .ga-client{padding:12px 10px}
+#home-ops #prefs-admin .ga-client b{font-size:11px;color:var(--ga-accent)}
+#home-ops #prefs-admin .ga-clients header{justify-content:space-between}
+#home-ops #prefs-admin .ga-password,#home-ops #prefs-admin .ac-field{display:grid;gap:8px;margin:0}
+#home-ops #prefs-admin .ac-field{gap:4px;margin-top:4px}
+#home-ops #prefs-admin input[type=password]{font-size:14px;min-height:36px}
+#home-ops #prefs-admin .ga-password p{margin:4px 0 0;font-size:11px}
+#home-ops #prefs-admin footer{justify-content:flex-end;margin-top:7px}
+#home-ops #prefs-admin .ga-note:not(:empty){display:block;margin:8px 0}
+#home-ops #prefs-admin .ga-guest footer{margin-top:0}
+#home-ops #prefs-admin .ga-letter :is(img,svg,.adaptive){width:19px;height:19px;object-fit:contain}
+#home-ops #prefs-admin .ga-category,#home-ops #prefs-admin .ga-app select{justify-content:space-between;white-space:nowrap}
+#home-ops #prefs-admin .ga-client:has(b){background:var(--ga-pane);border-radius:16px;padding:13px 10px;border:none;margin-top:9px}
+#home-ops #prefs-admin .ga-clients{margin-top:20px}
+#home-ops #prefs-admin .ga-guest .ga-app:hover{background:var(--well)}
+#home-ops #ho-dialog #prefs-admin input[type=checkbox]{appearance:none;border-radius:5px}
+#home-ops #ho-dialog #prefs-admin input[type=checkbox]:is(:checked,:indeterminate){background:var(--aqua)}
+#home-ops #prefs-admin .ga-guest header{margin-bottom:11px}
+#home-ops #prefs-admin .ga-filter input{min-height:34px}
+#home-ops #prefs-admin .ga-tools{padding-block:5px}
+#home-ops #prefs-admin .ga-name small{font-size:11px}
+#home-ops #prefs-admin .ga-guest .ga-note{margin:0}
+#home-ops #prefs-admin #admin-sheet{padding:12px 0;background:none;box-shadow:none;border:0}
+#home-ops #admin-sheet header{justify-content:space-between}
+#home-ops #admin-sheet header h3{font-size:16px}
+#home-ops #admin-sheet header button{width:auto;padding-inline:10px}
+#home-ops #admin-sheet .ac-links a{background:var(--layer)}
+#home-ops #admin-sheet .ac-links i{margin-left:auto}
+#home-ops #prefs-admin [role=alert]{color:var(--bad)}
+#home-ops #prefs-admin[aria-busy=true]{opacity:.75}
+@media(max-width:700px) and (orientation:portrait),(max-width:560px){
+ #home-ops #ho-dialog:has(.pref-frame){width:min(480px,calc(100vw - 16px));border-radius:22px}
+ #home-ops #ho-dialog .pref-frame{display:block}
+ #home-ops #ho-dialog .pref-frame aside{padding:16px;min-height:min(620px,93dvh)}
+ #home-ops #ho-dialog .pref-frame aside header button{display:grid}
+ #home-ops .pref-frame aside h2{font-size:24px;padding:0}
+ #home-ops .pref-frame .pref-find{height:39px;margin-inline:0}
+ #home-ops .pref-frame .pref-find input{font-size:16px}
+ #home-ops .pref-frame nav section>div{border-radius:16px;overflow:hidden;background:var(--layer)}
+ #home-ops .pref-frame nav button{padding:8px 12px;min-height:44px;font-size:14px;border-radius:0}
+ #home-ops .pref-frame nav b{display:block;margin-left:auto;font-size:18px;color:var(--quiet);font-weight:400}
+ #home-ops .pref-frame .pref-detail{padding:14px;border:none}
+ #home-ops .pref-frame .pref-detail h2{font-size:16px}
+ #home-ops .pref-frame .pref-back{display:flex;align-items:center;gap:4px;background:none;border:0;color:var(--aqua);font-size:22px;padding:0}
+ #home-ops .pref-back span{font-size:12px}
+ #home-ops .pref-frame[data-current=""] .pref-detail,#home-ops .pref-frame:not([data-current=""]) aside{display:none}
+ #home-ops .pref-content{min-height:min(430px,68dvh)}
+ #home-ops #ho-dialog .pref-frame .ho-setting{padding-block:12px}
+ #home-ops #prefs-admin .ga-letter{display:none}
+ #home-ops #prefs-admin .ga-app select{width:110px}
+ #home-ops #prefs-admin .ga-app{gap:7px}
+ #home-ops #prefs-admin .ga-guest footer{gap:3px}
+ #home-ops #prefs-admin .ga-guest footer button{padding-inline:7px}
+ #home-ops #prefs-admin .ga-guest .ga-note{font-size:10px}
+ #home-ops #prefs-admin .ga-pager{gap:2px}
+ #home-ops #prefs-admin .ga-pager button{width:27px}
+ #home-ops #ho-dialog #prefs-overview label{font-size:11px;padding:8px}
+ #home-ops #ho-dialog #prefs-icons .size-preview{height:100px}
+}
+@media(max-width:370px){
+ #home-ops .pref-frame .pref-back span{display:none}
+ #home-ops .pref-frame .pref-back{min-width:30px}
+ #home-ops .pref-frame [aria-label=Theme] button:before{height:66px}
+ #home-ops #prefs-admin .ga-tools{gap:2px}
+ #home-ops #prefs-admin .ga-category{width:43%}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #home-ops .pref-frame nav h3{margin-block:4px 1px}
+ #home-ops .pref-frame nav button{min-height:29px;padding-block:2px}
+ #home-ops .pref-content{min-height:448px}
+ #home-ops #prefs-admin .ga-rows{height:132px}
+ #home-ops .pref-frame .pref-find{margin-block:5px}
+ #home-ops #ho-dialog .pref-frame .ho-setting{min-height:34px;padding-block:5px}
+ #home-ops #ho-dialog #prefs-background .photo-preview{height:80px}
+}
+#home-ops #prefs-admin .ga-profile{display:grid;justify-items:center;gap:4px;margin:19px 0 24px}
+#home-ops #prefs-admin .ga-profile i,#home-ops #prefs-about .about-mark{
+ display:grid;place-items:center;width:67px;height:67px;color:var(--aqua);
+ background:linear-gradient(150deg,color-mix(in srgb,var(--aqua) 22%,var(--card)),var(--layer));
+ box-shadow:inset 0 1px 1px var(--rim),0 5px 14px #0001
+}
+#home-ops #prefs-admin .ga-profile i{border-radius:50%;margin-bottom:7px}
+#home-ops #prefs-admin .ga-profile svg{width:31px;height:31px}
+#home-ops #ho-dialog #prefs-admin .ga-profile strong{font-size:17px;letter-spacing:-.03em;font-weight:630}
+#home-ops #prefs-admin .ga-profile small{font-size:12px}
+#home-ops #prefs-admin .ga-actions,#home-ops #prefs-about .about-release{
+ background:var(--layer);box-shadow:inset 0 1px var(--rim);border-radius:16px;overflow:hidden
+}
+#home-ops #prefs-admin .ga-actions button{width:100%;border:0;background:none;border-radius:0;padding:13px 15px;gap:12px;font-size:13px}
+#home-ops #prefs-admin .ga-actions button:hover{background:var(--wash)}
+#home-ops #prefs-admin .ga-actions button:focus-visible{outline-offset:-3px}
+#home-ops #prefs-admin .ga-actions svg{color:var(--ga-accent)}
+#home-ops #prefs-admin .ga-actions span{flex:1;text-align:left}
+#home-ops #prefs-admin .ga-actions b{color:var(--quiet);font-size:19px;font-weight:400;line-height:1}
+#home-ops #prefs-admin .ga-signout{display:flex;margin:14px auto 0;background:var(--layer);border:none;color:var(--bad);font-size:13px;min-height:45px;width:100%;border-radius:15px}
+#home-ops #ho-dialog .pref-frame[data-current=password] .pref-back{display:inline-flex;align-items:center;gap:5px;background:none;color:var(--aqua);border:none;font-size:23px;padding:0 4px;min-height:32px}
+#home-ops .pref-frame[data-current=password] .pref-back span{font-size:12px}
+#home-ops .pref-frame[data-current=password] .pref-detail>header{display:grid;grid-template-columns:1fr auto 1fr}
+#home-ops .pref-frame[data-current=password] .pref-detail>header button{justify-self:start}
+#home-ops .pref-frame[data-current=password] .pref-detail>header button:last-child{justify-self:end}
+#home-ops #prefs-admin .ga-body:has(.ga-profile){max-width:360px;margin:0 auto;padding-top:16px}
+@media(max-width:480px){#home-ops .pref-frame[data-current=password] .pref-back span{display:none}}
+#home-ops #prefs-admin .ga-password{padding:16px;background:var(--layer);border-radius:17px;gap:11px}
+#home-ops #prefs-admin .ga-password h3{font-size:15px}
+#home-ops #prefs-admin .ga-password .ac-field{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#home-ops #prefs-admin .ga-password input{width:58%;min-height:33px}
+#home-ops #prefs-admin .ga-clients{margin-top:0}
+#home-ops #prefs-admin .ga-client details{flex:1;min-width:0}
+#home-ops #prefs-admin .ga-client summary{cursor:pointer;list-style:none}
+#home-ops #prefs-admin .ga-client summary::-webkit-details-marker{display:none}
+#home-ops #prefs-admin .ga-client summary strong:after{content:'›';display:inline-block;margin-left:8px;font-size:14px;color:var(--quiet)}
+#home-ops #prefs-admin .ga-client details[open] summary strong:after{transform:rotate(90deg)}
+#home-ops #prefs-admin .ga-client small{display:block;font-size:11px;margin-top:3px}
+#home-ops #prefs-admin .ga-client i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--wash);color:var(--ga-accent)}
+#home-ops #prefs-admin .ga-client details[open]{padding-block:3px}
+#home-ops #prefs-admin .ga-client summary strong{display:block;font-size:12.5px}
+#home-ops #prefs-admin .ga-client details[open] summary{margin-bottom:7px}
+#home-ops #prefs-about .about-body{padding:0;width:min(100%,335px);max-width:none}
+#home-ops #prefs-about .about-mark{height:79px;width:79px;border-radius:22px;margin:0 auto 13px}
+#home-ops #prefs-about .about-mark svg{width:42px;height:42px}
+#home-ops #prefs-about #about-title{font-size:21px;letter-spacing:.065em}
+#home-ops #prefs-about .about-author{margin:6px 0 9px;color:var(--quiet);font-size:13px}
+#home-ops #prefs-about .about-author strong{color:var(--text);font-weight:560}
+#home-ops #prefs-about .about-links{gap:16px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+#home-ops #prefs-about .about-links a{display:inline-flex;align-items:center;color:var(--aqua);gap:5px;font-size:12px;min-height:28px}
+#home-ops #prefs-about .about-release{margin-top:25px}
+#home-ops #prefs-about .about-release>div{display:flex;align-items:center;justify-content:space-between;font-size:13px;min-height:46px;padding-inline:16px}
+#home-ops #prefs-about .about-release a{display:flex;align-items:center;gap:7px;color:var(--aqua);min-height:38px}
+#home-ops #prefs-about .about-release strong{font:560 13px var(--font);font-variant-numeric:tabular-nums}
+#home-ops #prefs-about .release-tools{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--quiet);font-size:12px;margin-top:12px}
+#home-ops #prefs-about .release-tools span{display:flex;align-items:center;gap:7px}
+#home-ops #prefs-about .release-tools span:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--quiet)}
+#home-ops #prefs-about [data-status=current]+.release-tools span:before{background:var(--good)}
+#home-ops #prefs-about [data-status=new]+.release-tools span:before{background:var(--aqua)}
+#home-ops #prefs-about [data-status=new]+.release-tools span{font-weight:600;color:var(--aqua)}
+#home-ops #prefs-about .release-tools button{width:30px;height:30px;display:grid;place-items:center;border:0;background:none;color:inherit;padding:0;border-radius:50%}
+#home-ops #prefs-about .release-tools button:hover{background:var(--wash);color:var(--text)}
+#home-ops #prefs-about .release-tools button:disabled{opacity:.5}
+@media(max-width:480px){
+ #home-ops #prefs-admin .ga-actions button{padding-inline:10px;gap:7px;font-size:12px}
+ #home-ops #prefs-admin .ga-password .ac-field{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+ #home-ops #prefs-admin .ga-password input{width:100%;font-size:16px}
+}

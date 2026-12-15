@@ -927,7 +927,6 @@ function markup() {
       </a>
     </footer>
     <dialog class="ho-dialog" id="ho-dialog" aria-labelledby="ho-dialog-title"><div id="ho-dialog-inner"></div></dialog>
-    ${aboutWindow()}
     <span class="ho-sr" id="ho-announcer" aria-live="polite"></span>`;
 }
 
@@ -1015,38 +1014,22 @@ function navigate(page, {focus = true} = {}) {
   if (focus) document.getElementById('ho-main').focus({preventScroll: true});
 }
 
-function aboutButton() {
-  return `<button type="button" class="ho-about-button" data-action="about" aria-haspopup="dialog"
-    aria-label="About HOME OPS" title="About HOME OPS">
-    <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-      <circle cx="10" cy="10" r="8"/><path stroke-linecap="round" d="M10 9v5M10 6v.2"/>
-    </svg></button>`;
-}
-
 function aboutWindow() {
   const release='https://github.com/afshinsb/home-ops/releases/latest';
-  return `<dialog id="ho-about" aria-labelledby="about-title">
-    <div class="about-body">
-      <button data-action="about-close" type="button" aria-label="Close About" autofocus>${icon('close',17)}</button>
+  return `<div class="about-body">
       <div class="about-mark" aria-hidden="true"></div>
       <h2 id="about-title">HOME OPS</h2>
-      <p class="about-version">Version ${escapeHTML(options.version)}</p>
-      <p class="about-author">Designed and built by <strong>Afshin Saberi</strong></p>
-      <a class="about-profile" href="https://github.com/afshinsb" target="_blank" rel="noopener noreferrer">@afshinsb</a>
-      <div class="about-release" role="status">
-        <a href="${release}" target="_blank" rel="noopener noreferrer">View releases on GitHub</a>
+      <p class="about-author">by <strong>Afshin Saberi</strong></p>
+      <div class="about-links"><a class="about-profile" href="https://github.com/afshinsb" target="_blank" rel="noopener noreferrer">@afshinsb</a>
+        <a class="about-site" href="https://theafshin.com/" target="_blank" rel="noopener noreferrer">${icon('globe',14)}theafshin.com</a></div>
+      <div class="about-release">
+        <div><span>Installed</span><strong>v${escapeHTML(options.version)}</strong></div>
+        <div><span>Latest</span><a href="${release}" target="_blank" rel="noopener noreferrer"><strong>${options.updates?'Checking…':'View releases'}</strong>${icon('external',13)}</a></div>
       </div>
-      <div class="release-tools">
-        <span></span><button type="button" data-action="check-now">Check now</button>
-      </div>
+      <div class="release-tools"><span role="status">${options.updates?'':'Check for updates'}</span>
+        <button type="button" data-action="check-now" aria-label="Check for updates" title="Check for updates">${icon('refresh',15)}</button></div>
     </div>
-  </dialog>`;
-}
-
-async function showAbout() {
-  const dialog=document.getElementById('ho-about');
-  dialog.showModal();
-  if (options.updates) await checkRelease(dialog);
+  `;
 }
 
 async function checkRelease(dialog, manual=false) {
@@ -1054,28 +1037,33 @@ async function checkRelease(dialog, manual=false) {
   if (button.disabled) return;
   button.disabled=true;
   const stamp=dialog.querySelector('.release-tools span');
-  stamp.textContent='';
+  stamp.textContent='Checking…';
   const row=dialog.querySelector('.about-release');
   const link=row.querySelector('a');
   row.dataset.status='checking';
-  link.textContent='Checking for updates…';
+  const version=link.querySelector('strong');
   try {
     const response=await fetch('/api/release',{headers:{'X-Home-Ops':manual?'release-now':'release'},signal:AbortSignal.timeout(6500)});
     if (!response.ok) throw Error();
     const {latest,newer,checkedAt}=await response.json();
-    if (checkedAt) stamp.textContent='Checked '+new Date(checkedAt).toLocaleTimeString();
     if (!/^v\d+\.\d+\.\d+$/.test(latest) || typeof newer!=='boolean') throw Error();
     row.dataset.status=newer?'new':'current';
-    link.textContent=newer ? `Update available · ${latest} ↗` : 'Up to date';
+    version.textContent=latest;
+    stamp.textContent=newer?'Update available':'Up to date';
+    stamp.title=checkedAt?'Checked '+new Date(checkedAt).toLocaleString():'';
+    link.href='https://github.com/afshinsb/home-ops/releases/tag/'+latest;
     link.title='View latest release on GitHub';
   } catch {
     row.dataset.status='unknown';
-    link.textContent='Check unavailable · View releases ↗';
+    version.textContent='View releases';
+    link.href='https://github.com/afshinsb/home-ops/releases/latest';
+    stamp.textContent='Check unavailable';
+    stamp.title='';
   } finally { button.disabled=false; }
 }
 
 function dialogTitle(title, mark, tabs = '') {
-  return `<div class="ho-dialog-head"><div><span class="ho-panel-icon">${icon(mark, 20)}</span><h2 id="ho-dialog-title">${title}</h2>${tabs ? aboutButton() + (options.protected ? '<button type="button" class="ho-about-button" aria-label="Administration" title="Administration" data-action="admin" aria-haspopup="dialog">'+icon('shield',16)+'</button>' : '') : ''}</div>${tabs}${buttonIcon('close', 'close', 'Close', 19)}</div>`;
+  return `<div class="ho-dialog-head"><div><span class="ho-panel-icon">${icon(mark, 20)}</span><h2 id="ho-dialog-title">${title}</h2></div>${tabs}${buttonIcon('close', 'close', 'Close', 19)}</div>`;
 }
 
 function choices(key, options) {
@@ -1128,7 +1116,7 @@ function scheduleIconPreview() {
 
 function updateIconPreview() {
   const preview = document.querySelector('#ho-dialog[open] .size-preview');
-  if (!preview) return;
+  if (!preview?.offsetWidth) return;
   const main = document.getElementById('ho-main');
   if (!state.apps.length) return;
   // Measure the actual launcher, including category gutters, wrapping and label widths.
@@ -1171,45 +1159,6 @@ function updateIconPreview() {
       ${point.art}${point.width ? escapeHTML(point.name) : ''}</span>`).join('') + '</div>';
 }
 
-function installSettingsSwipe(dialog) {
-  let drag;
-  dialog.addEventListener('pointerdown', e => {
-    const track = dialog.querySelector('.settings-track');
-    if (!track || !e.isPrimary || e.button !== 0 || !e.target.closest('.settings-viewport') ||
-        e.target.closest('input,select,a')) return;
-    drag = {id:e.pointerId, x:e.clientX, y:e.clientY, track, sliding:false};
-  });
-  dialog.addEventListener('pointermove', e => {
-    if (drag?.id !== e.pointerId) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.sliding) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
-      if (Math.abs(dx) < Math.abs(dy) * 1.4) { drag = null; return; }
-      drag.sliding = true;
-      drag.track.parentElement.setPointerCapture(e.pointerId);
-      drag.track.classList.add('dragging');
-    }
-    if (reducedMotion.matches) return;
-    const index = Number(drag.track.dataset.index);
-    const edge = (index === 0 && dx > 0) || (index === settingsTabs.length - 1 && dx < 0);
-    const offset = Math.sign(dx) * Math.min(Math.abs(dx) / scaleOf(drag.track),drag.track.clientWidth) * (edge ? .18 : 1);
-    drag.track.style.setProperty('--drag', offset + 'px');
-  });
-  function finish(e) {
-    if (drag?.id !== e.pointerId || (e.type === 'lostpointercapture' && e.target !== drag.track.parentElement)) return;
-    const {track, x, sliding} = drag;
-    drag = null;
-    if (!sliding) return;
-    track.classList.remove('dragging');
-    track.style.removeProperty('--drag');
-    const dx = e.clientX - x;
-    if (e.type !== 'pointerup' || Math.abs(dx) < Math.min(60,track.clientWidth * .15)) return;
-    const next = settingsTabs[Number(track.dataset.index) - Math.sign(dx)];
-    if (next) selectSettingsTab(next[0]);
-  }
-  for (const type of ['pointerup','pointercancel','lostpointercapture']) dialog.addEventListener(type, finish);
-}
-
 function applyIconSize(root) {
   scheduleMaterial();
   tintRanges(root);
@@ -1227,43 +1176,47 @@ function accentButtons() {
         `<button type="button" style="--swatch:${color}" data-tip="${name}" aria-label="${name}" aria-pressed="${state.accent === families[index]}" data-action="preference" data-value="accent/${families[index]}">${icon('check', 14)}</button>`).join('');
 }
 
-const settingsTabs = [['appearance', 'Appearance'], ['apps','Apps'], ['background','Background']];
-
-function selectSettingsTab(id) {
-  const dialog = document.getElementById('ho-dialog');
-  dialog.querySelector('.accent-picker').open = false;
-  const track = dialog.querySelector('.settings-track');
-  const index = settingsTabs.findIndex(([key]) => key === id);
-  track.dataset.index = index;
-  dialog.style.setProperty('--tab-index',index);
-  for (const tab of dialog.querySelectorAll('[role=tab]')) {
-    const active = tab.dataset.value === id;
-    tab.setAttribute('aria-selected', String(active));
-    tab.tabIndex = active ? 0 : -1;
-    const panel = document.getElementById(tab.getAttribute('aria-controls'));
-    panel.inert = !active;
-    if (active) {
-      panel.scrollTop = 0;
-      tab.focus({preventScroll:true});
-    }
-  }
-  dialog.scrollTop = 0;
-}
-
-function settingsDialog() {
-  const tabs = `<div role="tablist" aria-label="Settings" class="settings-tabs">${settingsTabs.map(([id, name], index) =>
-      `<button role="tab" type="button" id="tab-${id}" data-action="settings-tab" data-value="${id}" aria-controls="prefs-${id}" aria-selected="${index === 0}" tabindex="${index ? -1 : 0}">${name}</button>`).join('')}</div>`;
-  return `${dialogTitle('Settings', 'settings', tabs)}<div class="ho-dialog-body settings-body">
-    <div class="settings-viewport"><div class="settings-track" data-index="0">
-    <div role="tabpanel" id="prefs-appearance" aria-labelledby="tab-appearance">
+const settingsGroups=[
+  ['Personalization',[
+    ['appearance','Appearance','shapes','#8257d7','theme light dark paper accent color font typeface '+families.join(' ')],
+    ['background','Wallpaper','film','#268ab4','background photo blur rotation daily shuffle monochrome windows transparency tint'],
+    ['icons','App Icons','grid','#d66b33','shape spacing horizontal vertical size scale']
+  ]],
+  ['Dashboard',[
+    ['apps','Launcher','boxes','#4878d8','apps layout category labels open links tabs width start page shelves dock grid list'],
+    ['overview','Overview & Status','activity','#178c73','panels show hide widgets health dots indicators']
+  ]],
+  ['Administration',[
+    ['account','Account & Security','shield','#566dd2','admin password sign out login logout credentials'],
+    ['guests','Guest Permissions','globe','#168c92','admin sharing permissions links preview access private'],
+    ['sessions','Sessions','clock','#7866ba','admin browser device expiry revoke sign out activity']
+  ]],
+  ['General',[['about','About','circle','#707886','home ops credits version github update release afshin']]]
+].filter(([group])=>options.protected || group!=='Administration');
+const settingsPages=settingsGroups.flatMap(([,pages])=>pages);
+const narrowSettings=matchMedia('(max-width:700px) and (orientation:portrait), (max-width:560px)');
+function settingsDialog(){
+  const navigation=settingsGroups.map(([name,items])=>`<section><h3>${name}</h3><div>
+    ${items.map(([key,label,mark,color])=>`<button type="button" data-pref="${key}"><i style="--badge:${color}">${key==='about'?'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"/><path d="M12 10v7m0-11v2"/></svg>':icon(mark,16)}</i><span>${label}</span><b aria-hidden="true">›</b></button>`).join('')}
+    </div></section>`).join('');
+  return `<div class="pref-frame settings-body">
+    <aside><header><h2 id="ho-dialog-title">Settings</h2>${buttonIcon('close','close','Close settings',18)}</header>
+      <label class="pref-find">${icon('search',16)}<input type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off"></label>
+      <nav aria-label="Settings categories">${navigation}<p hidden>No matching settings</p></nav>
+    </aside>
+    <div class="pref-detail">
+      <header><button type="button" class="pref-back" aria-label="Back to Settings">‹ <span>Settings</span></button>
+        <h2 tabindex="-1"></h2>${buttonIcon('close','close','Close settings',18)}</header>
+      <div class="pref-content">
+    <div class="pref-page" id="prefs-appearance" hidden>
     <div class="ho-setting"><strong>Theme</strong><div class="ho-segment" role="group" aria-label="Theme">${choices('theme',themes)}</div></div>
-    <details class="accent-picker">
-      <summary><strong>Accent color</strong><span id="accent-name">${accentName()}</span>${icon('chevron',14)}</summary>
-      <div class="swatches" role="group" aria-label="Accent color">${accentButtons()}</div></details>
+    <div class="pref-colors"><div><strong>Accent color</strong><span id="accent-name">${accentName()}</span></div>
+      <div class="swatches" role="group" aria-label="Accent color">${accentButtons()}</div></div>
     <label class="ho-setting typeface-setting"><strong>Font</strong>
       <select id="ho-typeface" aria-label="Dashboard font">${typefaces.map(([id, name]) =>
         `<option value="${id}" data-typeface="${id}" ${state.typeface === id ? 'selected' : ''}>${name}</option>`).join('')}</select>
     </label>
+    </div><div class="pref-page" id="prefs-icons" hidden>
     <div class="ho-setting shape-setting"><strong>Icon shape</strong>
       <div class="shape-options" role="group" aria-label="Icon shape">${iconShapes.map(([id, name]) =>
         `<button type="button" data-action="preference" data-value="shape/${id}" aria-pressed="${id === state.shape}"><span>${id === 'original' ? icon('shapes',21) : `<i class="adaptive" data-mask="${id}" aria-hidden="true"></i>`}</span>${name}</button>`).join('')}</div>
@@ -1277,23 +1230,24 @@ function settingsDialog() {
       <output id="icon-percent" for="icon-size">${state.iconSize}%</output>
       <button type="button" data-action="reset-size" aria-label="Reset app icon size" data-tip="Reset size">${icon('reset',14)}</button></div></div>
     </div></div>
-    <div role="tabpanel" id="prefs-apps" aria-labelledby="tab-apps" inert>
+    <div class="pref-page" id="prefs-apps" hidden>
     ${dimensionControl('contentWidth')}
     <div class="ho-setting"><strong>Layout</strong>
     <div class="ho-segment">${choices('layout', layouts)}</div></div>
     <div class="ho-setting"><strong>Category labels</strong>
     <div class="ho-segment" role="group" aria-label="Category labels">${choices('labels', categoryLabels)}</div></div>
+    <label class="ho-setting"><strong>Open apps in a new tab</strong><input type="checkbox" id="open-tabs" role="switch" ${state.newTabs ? 'checked' : ''}></label>
+    <label class="ho-setting"><strong>Start page</strong>
+    <select id="ho-start-page">${sections.map(([id, label]) => `<option value="${id}" ${id === state.start ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+    </div><div class="pref-page" id="prefs-overview" hidden>
     <fieldset class="dot-settings"><legend>App status dots</legend>
       <label><input type="checkbox" id="all-dots">All</label>
       ${dotTypes.map(([tone, label]) => `<label><input type="checkbox" data-dot="${tone}" ${state.dots[tone] ? 'checked' : ''}><i class="lamp tone-${tone}"></i>${label}</label>`).join('')}
     </fieldset>
-    <label class="ho-setting"><strong>Open apps in a new tab</strong><input type="checkbox" id="open-tabs" role="switch" ${state.newTabs ? 'checked' : ''}></label>
-    <label class="ho-setting"><strong>Start page</strong>
-    <select id="ho-start-page">${sections.map(([id, label]) => `<option value="${id}" ${id === state.start ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
     <fieldset class="overview-controls"><legend>Show on Overview</legend>${visibility.map(([id, name]) =>
       `<label><input type="checkbox" data-panel="${id}" ${state.hidden.has(id) ? '' : 'checked'}>${name}</label>`).join('')}</fieldset>
     </div>
-    <div role="tabpanel" id="prefs-background" aria-labelledby="tab-background" inert>
+    <div class="pref-page" id="prefs-background" hidden>
       <div class="photo-preview">
         <div class="photo-sample"></div>
         <div class="photo-caption"><a id="photo-source" target="_blank" rel="noreferrer">${options.photos?'Picsum '+icon('external',13):'Studio'}</a>
@@ -1308,12 +1262,85 @@ function settingsDialog() {
       ${dimensionControl('windowTransparency')}${dimensionControl('windowPhoto')}
       ${dimensionControl('strength')}${dimensionControl('blur')}
       <p class="photo-status" role="status"></p>
-    </div></div></div>
-    <footer class="creator-credit">
-      <span>Created by <a href="https://github.com/afshinsb" target="_blank" rel="noopener noreferrer">@afshinsb</a></span>
-      <a href="https://github.com/afshinsb/home-ops" target="_blank" rel="noopener noreferrer" aria-label="HOME OPS on GitHub">v${options.version} · GitHub ${icon('external', 13)}</a>
-    </footer>
+    </div>
+    <div class="pref-page" id="prefs-admin" hidden></div>
+    <div class="pref-page" id="prefs-about" hidden>${aboutWindow()}</div>
+      </div>
+    </div>
   </div>`;
+}
+
+function setupPreferences(dialog){
+  const frame=dialog.querySelector('.pref-frame'),nav=frame.querySelector('nav'),heading=frame.querySelector('.pref-detail h2');
+  const search=frame.querySelector('.pref-find input'),admin=frame.querySelector('#prefs-admin');
+  const back=frame.querySelector('.pref-back');
+  let active='';
+  const filtered=()=>[...nav.querySelectorAll('button:not([hidden])')];
+  function go(key,focus=true){
+    const passwordPage=key==='password';
+    const item=settingsPages.find(p=>p[0]===(passwordPage?'account':key));
+    if(!item&&!narrowSettings.matches)return;
+    const old=active;
+    if(admin.leave?.(key,()=>go(key,focus)))return;
+    active=key;
+    frame.dataset.current=key;
+    heading.textContent=passwordPage?'Change Password':item?.[1]||'';
+    back.querySelector('span').textContent=passwordPage?'Account':'Settings';
+    back.setAttribute('aria-label',passwordPage?'Back to Account & Security':'Back to Settings');
+    nav.querySelectorAll('button').forEach(btn=>{
+      if(btn.dataset.pref===item?.[0])btn.setAttribute('aria-current','page');
+      else btn.removeAttribute('aria-current');
+    });
+    const privileged=['account','password','guests','sessions'].includes(key);
+    for(const el of frame.querySelectorAll('.pref-content>.pref-page'))el.hidden=el.id!=='prefs-'+(privileged?'admin':key);
+    if(privileged){
+      if(!admin.showPage)mountAdmin(admin);
+      admin.showPage(key,old);
+    }
+    if(key==='icons')scheduleIconPreview();
+    if(key==='about'&&options.updates&&old!==key)checkRelease(frame.querySelector('#prefs-about'));
+    if(focus){
+      if(old==='password'&&key==='account')admin.querySelector('[data-adm=password]')?.focus({preventScroll:true});
+      else if(key&&!passwordPage)heading.focus({preventScroll:true});
+      else nav.querySelector('[data-pref="'+old+'"]:not([hidden])')?.focus({preventScroll:true});
+    }
+    fitSettings();
+  }
+  function filter(){
+    const words=search.value.toLowerCase().trim().split(/\s+/);
+    settingsGroups.forEach(([name,pages],i)=>{
+      const group=nav.querySelectorAll('section')[i];
+      for(const [key,label,,,keywords] of pages){
+        const page=frame.querySelector('#prefs-'+key);
+        const text=[name,label,keywords,page?.textContent||''].join(' ').toLowerCase();
+        const button=group.querySelector('[data-pref="'+key+'"]');
+        button.hidden=!words.every(w=>text.includes(w));
+      }
+      group.hidden=!group.querySelector('button:not([hidden])');
+    });
+    nav.querySelector('p').hidden=!!filtered().length;
+    fitSettings();
+  }
+  search.oninput=filter;
+  nav.onclick=e=>{const button=e.target.closest('[data-pref]');if(button)go(button.dataset.pref);};
+  admin.navigate=go;
+  back.onclick=()=>go(active==='password'?'account':'');
+  frame.onkeydown=e=>{
+    if(e.target===search&&e.key==='Enter'){e.preventDefault();filtered()[0]?.click();}
+    if(e.target===search&&e.key==='Escape'&&search.value){e.preventDefault();search.value='';filter();return;}
+    if(e.key==='Escape'&&(active==='password'||narrowSettings.matches&&active)&&!admin.isConfirming?.()){
+      e.preventDefault();back.click();return;
+    }
+    if(!nav.contains(e.target)&&e.target!==search)return;
+    if(['ArrowDown','ArrowUp'].includes(e.key)){
+      e.preventDefault();const nodes=filtered(),i=nodes.indexOf(e.target);
+      nodes[(i+(e.key==='ArrowDown'?1:-1)+nodes.length)%nodes.length]?.focus();
+    }
+  };
+  const resize=()=>{if(!narrowSettings.matches&&!active)go('appearance',false);fitSettings();};
+  narrowSettings.addEventListener('change',resize);
+  frame.dispose=()=>{narrowSettings.removeEventListener('change',resize);admin.dispose?.();};
+  go(narrowSettings.matches?'':'appearance',false);
 }
 
 function hostDialog(id) {
@@ -1432,13 +1459,17 @@ function placeSections(){
 
 function openDialog(type, value) {
   const dialog = document.getElementById('ho-dialog');
+  if(dialog.open && dialog.querySelector('#prefs-admin')?.guard?.(()=>openDialog(type,value)))return;
+  dialog.querySelector('.pref-frame')?.dispose?.();
   if (!dialog.open) state.lastFocus = document.activeElement;
   state.modal = type;
   state.modalValue = value;
   dialog.classList.toggle('as-palette', type === 'palette');
   document.getElementById('ho-dialog-inner').innerHTML = dialogContents(type, value);
   if (type === 'settings') {
-    dialog.style.setProperty('--tab-index',0);
+    setupPreferences(dialog);
+    dialog.querySelector('.about-mark').append(document.querySelector('#home-ops .wordmark svg').cloneNode(true));
+    dialog.querySelector('.about-profile').prepend(document.querySelector('#home-ops .ho-credit svg').cloneNode(true));
     syncDots();
     tintRanges(dialog);
     photoControls();
@@ -1449,7 +1480,7 @@ function openDialog(type, value) {
     dialog.querySelector('[aria-current]')?.focus({preventScroll:true});
     return;
   }
-  if (type === 'settings') updateIconPreview();
+  if (type === 'settings') {fitSettings();dialog.querySelector(narrowSettings.matches?'aside header button':'.pref-find input').focus({preventScroll:true});return;}
   if (type === 'palette') {
     paintPalette();
     document.getElementById('ho-palette-input').focus();
@@ -1458,9 +1489,22 @@ function openDialog(type, value) {
   }
 }
 
+function fitSettings(){
+  const dialog=document.getElementById('ho-dialog');
+  if(!dialog?.open || !dialog.querySelector('.pref-frame'))return;
+  const normal=narrowSettings.matches ? .8 : .9;
+  const zoom=parseFloat(getComputedStyle(document.getElementById('home-ops')).zoom)||1;
+  const fit=Math.min(normal,(innerHeight-12)/(zoom*dialog.offsetHeight),(innerWidth-10)/(zoom*dialog.offsetWidth));
+  const previous=Number(dialog.style.getPropertyValue('--settings-fit'));
+  const next=Math.max(0.1,Math.floor(fit*100)/100);
+  // Ignore small rounding differences between rendered and CSS dimensions.
+  if(next<previous||next-previous>.025||next===normal&&next!==previous&&fit>previous+.015)
+    dialog.style.setProperty('--settings-fit',String(next));
+}
+
 function closeDialog() {
   const dialog = document.getElementById('ho-dialog');
-  if (dialog.open) dialog.close();
+  if (dialog.open && !dialog.querySelector('#prefs-admin')?.guard?.(()=>dialog.close())) dialog.close();
 }
 
 function runCommand(index) {
@@ -1550,11 +1594,6 @@ async function refresh(manual = false) {
   }
 }
 
-function closeAccentPicker(picker) {
-  picker.open = false;
-  picker.querySelector('summary').focus({preventScroll:true});
-}
-
 function click(event) {
   const control = event.target.closest('[data-nav], [data-action]');
   if (!control) {
@@ -1578,10 +1617,7 @@ function click(event) {
       state.paletteIndex = 0;
       openDialog(action);
       break;
-    case 'admin': openAdmin(); break;
-    case 'about': showAbout(); break;
-    case 'check-now': checkRelease(document.getElementById('ho-about'),true); break;
-    case 'about-close': document.getElementById('ho-about').close(); break;
+    case 'check-now': checkRelease(document.getElementById('prefs-about'),true); break;
     case 'settings':
     case 'notifications':
     case 'report':
@@ -1597,7 +1633,7 @@ function click(event) {
       break;
     case 'events': state.eventFilter = value; paint(); break;
     case 'palette-item': runCommand(Number(value)); break;
-    case 'settings-tab': selectSettingsTab(value); break;
+
     case 'shuffle': loadPhoto(true); break;
     case 'reset-dimension':
       state[value] = dimensions[value][4];
@@ -1627,7 +1663,7 @@ function click(event) {
         const [candidate, candidateOption] = button.dataset.value.split('/');
         button.setAttribute('aria-pressed', String(state[candidate] === candidateOption));
       }
-      if (key === 'accent') closeAccentPicker(control.closest('.accent-picker'));
+
       break;
     }
     default: break;
@@ -1635,7 +1671,8 @@ function click(event) {
 }
 
 function keydown(event) {
-  if (document.querySelector('#ws-panel[open],#ac-confirm[open],#ac-admin[open],#ho-about[open],#ho-setup[open]')) return;
+  if(event.defaultPrevented)return;
+  if (document.querySelector('#ws-panel[open],#ac-confirm[open],#ho-setup[open]')) return;
   const navItem=event.target.closest?.('.section-sheet a');
   if(navItem){
     const links=[...navItem.parentNode.children], i=links.indexOf(navItem), n=links.length;
@@ -1644,24 +1681,6 @@ function keydown(event) {
     if(Number.isInteger(next)){
       event.preventDefault();
       links[(next+n)%n].focus();
-      return;
-    }
-  }
-  if (event.target.matches?.('[data-action=settings-tab]')) {
-    const i = settingsTabs.findIndex(([id]) => id === event.target.dataset.value);
-    const n = settingsTabs.length;
-    const index = {ArrowLeft:(i + n - 1) % n, ArrowRight:(i + 1) % n, Home:0, End:n - 1}[event.key];
-    if (Number.isInteger(index)) {
-      event.preventDefault();
-      selectSettingsTab(settingsTabs[index][0]);
-      return;
-    }
-  }
-  if (event.key === 'Escape') {
-    const picker = document.querySelector('#ho-dialog[open] .accent-picker[open]');
-    if (picker) {
-      event.preventDefault();
-      closeAccentPicker(picker);
       return;
     }
   }
@@ -1836,17 +1855,19 @@ function mount() {
   const root = document.createElement('div');
   root.id = 'home-ops';
   root.innerHTML = markup();
-  const about=root.querySelector('#ho-about');
-  about.querySelector('.about-mark').append(root.querySelector('.wordmark svg').cloneNode(true));
-  about.querySelector('.about-profile').prepend(root.querySelector('.ho-credit svg').cloneNode(true));
-  about.addEventListener('click',event=>{if(event.target===about) about.close();});
+
   document.body.append(root);
   document.documentElement.classList.add('ho-mounted');
   document.title = 'HOME OPS';
   state.page = currentPage();
   const dialog = document.getElementById('ho-dialog');
+  dialog.addEventListener('cancel',event=>{
+    if(dialog.querySelector('#prefs-admin')?.guard?.(()=>dialog.close()))event.preventDefault();
+  });
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
+    dialog.querySelector('.pref-frame')?.dispose?.();
+    dialog.querySelector('#prefs-admin')?.replaceChildren();
     state.modal = null;
     if (dialog.contains(document.activeElement) || document.activeElement === document.body) {
       state.lastFocus?.focus({preventScroll: true});
@@ -1864,7 +1885,9 @@ function mount() {
   new ResizeObserver(scheduleMaterial).observe(root);
   document.fonts.addEventListener('loadingdone',scheduleMaterial);
   installLenses(root);
-  installSettingsSwipe(dialog);
+
+  new ResizeObserver(fitSettings).observe(dialog);
+  window.addEventListener('resize',fitSettings);
   document.fonts.addEventListener('loadingdone', () => {
     if (state.modal === 'settings') scheduleIconPreview();
   });
@@ -1986,3 +2009,353 @@ function mount() {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, {once: true});
 else mount();
+
+function mountAdmin(panel) {
+  const esc=accessEscape;
+  const sheet=document.createElement('div');
+  sheet.id='admin-sheet';sheet.hidden=true;
+  const get=s=>panel.querySelector(s),find=s=>sheet.querySelector(s);
+  const selected=new Set(),drafts=new Map();
+  let model,page=0,busy=false,disposed=false,conflict=false,version=0,active='',sessionIndex=0;
+  const dirty=()=>drafts.size>0;
+  const grant=a=>drafts.get(a.id)||a.grant;
+  function permissionIcon(app){
+    const item=state.apps.find(a=>a.name===app.name&&a.href===app.href);
+    return item?appArtwork(item,'original',20):esc(Array.from(app.name)[0]||'·');
+  }
+  const grants=()=>Object.fromEntries(model.apps.filter(a=>grant(a)!=='private').map(a=>[a.id,grant(a)]));
+  const compact=()=>matchMedia('(max-height:500px) and (orientation:landscape)').matches;
+  const size=()=>compact()?3:6;
+  const levels=[['private','Private'],['link','Link only'],['status','Link + status']];
+  const optionsFor=value=>levels.map(([v,n])=>`<option value="${v}" ${v===value?'selected':''}>${n}</option>`).join('');
+  const button=(id,label,style='')=>`<button type="button" data-adm="${id}" class="${style}">${label}</button>`;
+  const format=t=>new Date(t*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  function note(text,error=false){
+    const el=get('.ga-note');
+    if(!el)return;
+    el.textContent=text;
+    el.classList.toggle('ga-error',error);
+  }
+  let returnFocus;
+  function modal(title,html){
+    if(sheet.hidden)returnFocus=document.activeElement;
+    get('.ga-body').hidden=true;
+    sheet.hidden=false;
+    sheet.innerHTML=`<header><h3 id="adm-title" tabindex="-1">${title}</h3>${html.includes('<form>')?'':button('dismiss','Back','ga-link')}</header>${html}<p role="alert"></p>`;
+    (find('input')||find('h3')).focus({preventScroll:true});
+    fitSettings();
+  }
+  function dismiss(){
+    sheet.hidden=true;sheet.replaceChildren();
+    const body=get('.ga-body');
+    if(body)body.hidden=false;
+    returnFocus?.focus?.({preventScroll:true});
+    fitSettings();
+  }
+  function confirmAction(title,body,label,task,danger=false){
+    modal(title,`<form>${body}<footer>${button('dismiss','Cancel')}<button type="submit" class="${danger?'ga-danger':'ga-primary'}">${label}</button></footer></form>`);
+    find('form').onsubmit=e=>{
+      e.preventDefault();
+      const fields=Object.fromEntries(new FormData(e.target));
+      run(()=>task(fields));
+    };
+  }
+  async function run(task){
+    if(busy||disposed)return;
+    busy=true;
+    const alert=find('[role=alert]');
+    if(alert)alert.textContent='Saving…';
+    panel.setAttribute('aria-busy','true');
+    panel.inert=true;
+    try{await task();}
+    catch(e){
+      if(disposed)return;
+      const text=e.name==='TimeoutError'?'Request timed out. Refresh to check the result.':e.message;
+      if(e.conflict&&active==='guests'){
+        conflict=true;dismiss();draw();note('Changed elsewhere. Reload to review.',true);
+      }else if(!sheet.hidden){find('[role=alert]').textContent=text;}
+      else note(text,true);
+    }finally{
+      busy=false;panel.inert=false;panel.removeAttribute('aria-busy');
+      if(!sheet.hidden)find('input')?.select();
+    }
+  }
+  const passwordDirty=()=>!!get('.ga-password')&&[...panel.querySelectorAll('.ga-password input')].some(i=>i.value);
+  function discard(next){
+    if(!dirty()&&!passwordDirty()){next();return;}
+    confirmAction('Discard changes?',dirty()?`<p>${drafts.size} unsaved permission ${drafts.size===1?'change':'changes'} will be lost. Published links will stay as they are.</p>`:'<p>The password fields will be cleared. Your current password will stay the same.</p>','Discard',()=>{
+      drafts.clear();selected.clear();get('.ga-password')?.reset();dismiss();
+      if(active==='guests')draw();
+      busy=false;if(!disposed)next();
+    },true);
+  }
+  panel.guard=next=>{
+    if(busy)return true;
+    if(!sheet.hidden){dismiss();return true;}
+    if(!dirty()&&!passwordDirty())return false;
+    discard(next);return true;
+  };
+  panel.isConfirming=()=>!sheet.hidden;
+  panel.leave=(key,next)=>{
+    if(key===active&&active)return true;
+    if(busy)return true;
+    if(!sheet.hidden)dismiss();
+    if(dirty()||passwordDirty()){discard(next);return true;}
+    active='';version++;return false;
+  };
+  function beforeLeave(e){if(!leaving&&(dirty()||passwordDirty())){e.preventDefault();e.returnValue='';}}
+  function resized(){
+    if(!model||disposed||panel.hidden)return;
+    if(active==='guests'){page=0;draw();}
+    if(active==='sessions')sessions(0);
+  }
+  const media=matchMedia('(max-height:500px) and (orientation:landscape)');
+  media.addEventListener('change',resized);
+  window.addEventListener('beforeunload',beforeLeave);
+  panel.dispose=()=>{
+    disposed=true;
+    clearInterval(timer);
+    media.removeEventListener('change',resized);
+    window.removeEventListener('beforeunload',beforeLeave);
+    panel.onclick=null;panel.guard=null;panel.leave=null;panel.showPage=null;
+  };
+  async function refreshDevices(manual=false){
+    if(disposed||!model||active!=='sessions'||busy||document.hidden||!sheet.hidden)return;
+    const id=++version;
+    if(manual)note('Refreshing…');
+    try{
+      const {devices}=await accountRequest('devices');
+      if(disposed||id!==version||!sheet.hidden)return;
+      const focused=get('.ga-clients')?.contains(document.activeElement)?document.activeElement.dataset.adm:null;
+      model.devices=devices;
+      sessions(sessionIndex);
+      if(focused)get('[data-adm="'+focused+'"]')?.focus({preventScroll:true});
+      note(manual?'Updated just now':'');
+    }catch{if(id===version&&!disposed)note('Could not refresh. Showing previous activity.',true);}
+  }
+  function sessions(index=0){
+    const devices=model.devices,chunk=compact()?2:4;
+    sessionIndex=index>=devices.length?0:index;
+    const rows=devices.slice(sessionIndex,sessionIndex+chunk).map(d=>`<div class="ga-client">
+      <i>${icon(d.current?'shield':'clock',18)}</i><details data-device="${d.id}">
+      <summary><strong>${esc(d.device)}</strong><small>${d.idle<60?'Active now':Math.floor(d.idle/60)+' min ago'}</small></summary>
+      <small>Signed in ${format(d.created)}</small><small>Expires in ${Math.ceil(d.remaining/60)} min</small></details>
+      ${d.current?'<b>Current</b>':button('end-'+d.id,'Revoke')}</div>`).join('');
+    const expanded=new Set([...panel.querySelectorAll('[data-device][open]')].map(el=>el.dataset.device));
+    get('.ga-clients').innerHTML=`<header><h3>${devices.length} signed in</h3><button type="button" data-adm="devices" class="ga-link" aria-label="Refresh sessions">${icon('refresh',15)}</button></header>
+      ${rows}<footer>${sessionIndex?button('clients-'+(sessionIndex-chunk),'Previous'):''}${sessionIndex+chunk<devices.length?button('clients-'+(sessionIndex+chunk),'Next'):''}
+      ${devices.length>1?button('others','Sign out others'):''}</footer>`;
+    for(const el of panel.querySelectorAll('[data-device]'))el.open=expanded.has(el.dataset.device);
+  }
+  function revoke(id){
+    const device=model.devices.find(d=>d.id===id&&!d.current);
+    if(id&&!device)return;
+    confirmAction(device?'Revoke session?':'Sign out other sessions?',
+      `<p>${device?esc(device.device)+' · '+format(device.created):'All other signed-in browsers'} will lose access. You’ll stay signed in here.</p>`,
+      device?'Revoke':'Sign out others',async()=>{
+        const result=await accountRequest(id?'revoke-one':'revoke',id?{id}:{});
+        if(disposed)return;
+        version++;model.devices=result.devices;sessions(0);dismiss();note(device?'Session revoked.':'Other sessions ended.');
+      },true);
+  }
+  function account(){
+    const me=model.devices.find(d=>d.current);
+    get('.ga-body').innerHTML=`<div class="ga-profile"><i>${accessShield}</i><strong>Administrator</strong><small>${esc(me.device)}</small></div>
+      <div class="ga-actions"><button type="button" data-adm="password">${icon('lock',17)}<span>Change Password</span><b aria-hidden="true">›</b></button></div>
+      ${button('logout','Sign Out','ga-signout')}<div role="status" class="ga-note"></div>`;
+  }
+  function changePassword(){
+    const me=model.devices.find(d=>d.current);
+    get('.ga-body').innerHTML=`<form class="ga-password">
+      ${passwordField('current','Current password')}
+      ${passwordField('password','New password',true)}
+      ${passwordField('confirm','Confirm password',true)}
+      <small>${passwordMinimum}+ characters · Signs out other sessions</small>
+      <footer><button type="submit" class="ga-primary">Save</button></footer>
+    </form><div role="status" class="ga-note"></div>`;
+    get('.ga-password input').focus({preventScroll:true});
+    get('.ga-password').onsubmit=e=>{
+      e.preventDefault();
+      const fields=Object.fromEntries(new FormData(e.target));
+      try{validatePassword(fields);}catch(err){note(err.message,true);return;}
+      note('Updating password…');
+      run(async()=>{
+        await accountRequest('password',{current:fields.current,password:fields.password});
+        if(disposed)return;
+        model.devices=[{...me,created:Date.now()/1000}];
+        e.target.reset();
+        busy=false;panel.inert=false;panel.navigate('account');
+        note('Password updated');
+      });
+    };
+  }
+  function filtered(){
+    const term=get('.ga-search').value.trim().toLowerCase(),category=get('.ga-category').value;
+    return model.apps.filter(a=>(!category||category===a.category)&&
+      (!term||[a.name,a.category,a.href].join(' ').toLowerCase().includes(term)));
+  }
+  function edit(a,value){
+    if(value===a.grant)drafts.delete(a.id);else drafts.set(a.id,value);
+  }
+  function summary(){
+    const count=Object.keys(grants()).length;
+    get('.ga-shared').textContent=count+' shared';
+    get('[data-adm=save]').disabled=!dirty()||conflict;
+    get('[data-adm=undo]').hidden=!dirty()||conflict;
+    get('[data-adm=reload]').hidden=!conflict;
+    get('[data-adm=save]').hidden=conflict;
+    get('[data-adm=preview]').disabled=conflict;
+    note(conflict?'Reload to review changes.':dirty()?drafts.size+' unsaved':'',conflict);
+  }
+  function selection(){
+    const matches=filtered(),n=selected.size;
+    get('.ga-all').checked=!!matches.length&&matches.every(a=>selected.has(a.id));
+    get('.ga-all').indeterminate=!get('.ga-all').checked&&matches.some(a=>selected.has(a.id));
+    get('.ga-all').disabled=!matches.length;
+    get('.ga-selection').textContent=n?n+' selected':'All '+matches.length+' results';
+    get('.ga-bulk').disabled=!n;
+    get('[data-adm=clear]').hidden=!n;
+    get('.ga-bulk').value='';
+  }
+  function draw(){
+    if(!model||disposed)return;
+    const rows=filtered(),pages=Math.max(1,Math.ceil(rows.length/size()));
+    page=Math.min(page,pages-1);
+    const from=page*size();
+    get('.ga-rows').innerHTML=rows.slice(from,from+size()).map(a=>`
+      <div class="ga-app" data-key="${a.id}" data-level="${grant(a)}">
+        <input type="checkbox" aria-label="Select ${esc(a.name)}" ${selected.has(a.id)?'checked':''}>
+        <span class="ga-letter" aria-hidden="true">${permissionIcon(a)}</span>
+        <span class="ga-name" title="${esc(a.href)}"><strong>${esc(a.name)}</strong><small>${esc(a.category)} · ${esc(a.href)}</small></span>
+        <select aria-label="Permission for ${esc(a.name)}">${optionsFor(grant(a))}</select>
+      </div>`).join('')||'<p class="ga-empty">'+(model.apps.length?'No matching apps. Try another search.':'No eligible apps. Add a visible shortcut with a plain web address.')+'</p>';
+    get('.ga-page').textContent=pages>1?(page+1)+' / '+pages:'';
+    get('[data-adm=prev]').disabled=!page;
+    get('[data-adm=next]').disabled=page+1>=pages;
+    get('.ga-pager').hidden=pages===1;
+    selection();summary();
+  }
+  function permissions(){
+    return `<div class="ga-filter"><input class="ga-search" type="search" aria-label="Search apps" placeholder="Search apps or URLs" autocomplete="off">
+      <select class="ga-category" aria-label="Filter category"><option value="">All categories</option>
+      ${[...new Set(model.apps.map(a=>a.category))].map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div>
+      <div class="ga-tools"><label><input type="checkbox" class="ga-all" aria-label="Select all matching apps"><span class="ga-selection"></span></label>
+       ${button('clear','Clear','ga-link')}<select class="ga-bulk" aria-label="Change selected permissions"><option value="" disabled>Set access</option>${optionsFor('')}</select></div>
+      <div class="ga-rows"></div>
+      <footer><div class="ga-pager"><button type="button" aria-label="Previous apps" data-adm="prev">‹</button><small class="ga-page"></small><button type="button" aria-label="Next apps" data-adm="next">›</button></div>
+       <span class="ga-note" role="status"></span>${button('undo','Discard','ga-link')}${button('reload','Reload')}${button('save','Save','ga-primary')}</footer>`;
+  }
+
+  function render(){
+    panel.innerHTML='<div class="ga-body"></div>';
+    sheet.hidden=true;sheet.replaceChildren();panel.append(sheet);
+    if(active==='account')return account();
+    if(active==='sessions'){
+      get('.ga-body').innerHTML='<div class="ga-clients"></div><div role="status" class="ga-note"></div>';
+      sessions(0);return;
+    }
+    get('.ga-body').innerHTML=`<section class="ga-guest"><header><strong class="ga-shared"></strong>
+      ${button('preview','Preview')}</header>
+      ${permissions()}</section>`;
+    get('.ga-search').oninput=get('.ga-category').onchange=()=>{selected.clear();page=0;draw();};
+    get('.ga-all').onchange=e=>{
+      selected.clear();
+      if(e.target.checked)filtered().forEach(a=>selected.add(a.id));
+      draw();
+    };
+    get('.ga-bulk').onchange=e=>{
+      model.apps.filter(a=>selected.has(a.id)).forEach(a=>edit(a,e.target.value));
+      selected.clear();draw();
+    };
+    get('.ga-rows').onchange=e=>{
+      const row=e.target.closest('[data-key]'),a=model.apps.find(x=>x.id===row.dataset.key);
+      if(e.target.type==='checkbox'){
+        if(e.target.checked)selected.add(a.id);else selected.delete(a.id);
+        selection();
+      }else{
+        edit(a,e.target.value);row.dataset.level=grant(a);summary();
+      }
+    };
+    draw();
+  }
+  async function preview(){
+    modal('Guest preview','<p role="status">Preparing preview…</p>');
+    const title=find('#adm-title');
+    try{
+      const {apps}=await accountRequest('preview',{grants:grants(),revision:model.revision});
+      if(disposed||!title.isConnected)return;
+      showPreview(apps,0);
+    }catch(e){
+      if(!title.isConnected)return;
+      if(e.conflict){conflict=true;dismiss();draw();}
+      else modal('Guest preview','<p>Could not load preview.</p>'+button('preview','Retry'));
+    }
+  }
+  function showPreview(apps,index){
+    const chunk=compact()?3:5;
+    modal('Guest preview',`<p>${dirty()?'Draft · ':''}${apps.length} shared</p>
+      ${apps.length?guestLinks(apps.slice(index,index+chunk)):'<p class="ga-empty">Sign-in screen only</p>'}
+      <footer>${index?button('back','Previous'):''}${index+chunk<apps.length?button('forward','Next'):''}${button('dismiss','Done','ga-primary')}</footer>`);
+    sheet.querySelectorAll('.ac-links a').forEach(link=>{link.target='_blank';link.rel='noopener noreferrer';});
+    const back=find('[data-adm=back]'),next=find('[data-adm=forward]');
+    if(back)back.onclick=()=>showPreview(apps,index-chunk);
+    if(next)next.onclick=()=>showPreview(apps,index+chunk);
+  }
+  function save(){
+    if(!dirty()||conflict)return;
+    const pending=grants(),changes=model.apps.filter(a=>drafts.has(a.id));
+    const adding=changes.some(a=>grant(a)!=='private'&&(a.grant==='private'||grant(a)==='status'));
+    const counts=levels.map(([v,n])=>[n,changes.filter(a=>grant(a)===v).length]).filter(([,n])=>n);
+    confirmAction('Save guest permissions?',`<p>${counts.map(([name,n])=>n+' '+name.toLowerCase()).join(' · ')}</p>
+      <p>${Object.keys(pending).length?'Shared links open without dashboard sign-in.':'All links will be private.'}</p>
+      ${adding?passwordField('current','Confirm admin password'):''}`,'Save changes',async fields=>{
+        const result=await accountRequest('share',{grants:pending,revision:model.revision,current:fields.current});
+        if(disposed)return;
+        version++;model=result;drafts.clear();selected.clear();dismiss();draw();note('Saved');
+      });
+  }
+
+  async function load(){
+    const id=++version;
+    panel.innerHTML='<p class="ga-empty" role="status">Loading…</p>';
+    model=null;
+    try{
+      const result=await accountRequest('details');
+      if(disposed||id!==version)return;
+      model=result;conflict=false;page=0;drafts.clear();selected.clear();render();
+    }catch{
+      if(!disposed&&id===version)panel.innerHTML='<p role="alert">Could not load this page.</p>'+button('retry','Try again');
+    }
+  }
+  panel.showPage=(key,previous)=>{
+    active=key;
+    if(key==='password')return changePassword();
+    if(key==='account'&&previous==='password')return account();
+    load();
+  };
+  function handle(e){
+    const key=e.target.closest('[data-adm]')?.dataset.adm;
+    if(!key||busy)return;
+    if(key.startsWith('end-'))return revoke(key.slice(4));
+    if(key.startsWith('clients-'))return sessions(Number(key.slice(8)));
+    switch(key){
+      case 'retry':load();break;
+      case 'password':panel.navigate('password');break;
+      case 'dismiss':dismiss();break;
+
+      case 'devices':refreshDevices(true);break;
+      case 'others':revoke();break;
+      case 'logout':confirmAction('Sign out?',passwordDirty()?'<p>Unsaved password fields will be discarded.</p>':'<p>Only this browser will be signed out.</p>','Sign out',async()=>{await accountRequest('logout');leaveDashboard();},true);break;
+      case 'clear':selected.clear();draw();break;
+      case 'prev':page--;draw();break;
+      case 'next':page++;draw();break;
+      case 'undo':discard(()=>note('Discarded'));break;
+      case 'reload':discard(load);break;
+      case 'save':save();break;
+      case 'preview':preview();break;
+    }
+  }
+
+  panel.onclick=handle;
+  const timer=setInterval(()=>refreshDevices(),30000);
+}

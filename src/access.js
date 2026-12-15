@@ -21,6 +21,11 @@ async function accountRequest(op,data={}) {
   const response=await fetch('/api/access/'+op,{method:'POST',signal:AbortSignal.timeout(12000),
     headers:{'Content-Type':'application/json','X-Home-Ops':'access'},body:JSON.stringify(data)});
   if (!response.ok) {
+    if (response.status===409) {
+      const error=Error(op==='revoke-one'?'That session has already ended.':'Apps or permissions changed elsewhere. Reload to review the latest settings.');
+      error.conflict=true;
+      throw error;
+    }
     if (response.status===429) throw Error('Too many attempts. Wait one minute and try again.');
     if (response.status===400) throw Error('Check your entries. Reload if your apps changed.');
     if (response.status===403) throw Error(op==='pair'?'Code invalid or expired. Generate a new code if needed.':'Check your current password and try again.');
@@ -28,19 +33,20 @@ async function accountRequest(op,data={}) {
   }
   return response.json();
 }
+const passwordMinimum=15;
 function passwordField(name,label,fresh=false) {
   return `<label class="ac-field">${label}<input name="${name}" type="password" required maxlength="256"
-    ${fresh?'minlength="15" autocomplete="new-password"':'autocomplete="current-password"'}></label>`;
+    ${fresh?`minlength="${passwordMinimum}" autocomplete="new-password"`:'autocomplete="current-password"'}></label>`;
 }
 function newPasswordFields() {
   return passwordField('password','New password',true)+
-    '<small>Use at least 15 characters. A unique passphrase works well.</small>'+
+    `<small>Use at least ${passwordMinimum} characters. A unique passphrase works well.</small>`+
     passwordField('confirm','Repeat password',true);
 }
 function validatePassword(values) {
   if (values.password!==values.confirm) throw Error('The passwords do not match.');
   if (values.password===values.current) throw Error('Choose a different password.');
-  if ([...values.password].length<15 || !values.password.trim()) throw Error('Use at least 15 characters.');
+  if ([...values.password].length<passwordMinimum || !values.password.trim()) throw Error(`Use at least ${passwordMinimum} characters.`);
 }
 function guestLinks(apps) {
   return `<div class="ac-links">${apps.map(a=>`<a href="${accessEscape(a.href)}" rel="noreferrer">
@@ -49,12 +55,51 @@ function guestLinks(apps) {
     <b aria-hidden="true">↗</b></a>`).join('')}</div>`;
 }
 
+// The signed-out landscape is local artwork. It never reads the owner's photos.
+function entryLandscape() {
+  let seed=3721;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  function ridge(heights,roughness,color){
+    function split(x,y,end,last,scale){
+      if(end-x<4)return 'L'+end+' '+Math.round(last);
+      const mid=(x+end)/2,level=(y+last)/2+(rand()-.5)*scale;
+      return split(x,y,mid,level,scale*.58)+split(mid,level,end,last,scale*.58);
+    }
+    const path=heights.slice(1).map((h,i)=>split(i*100,heights[i],(i+1)*100,h,roughness)).join('');
+    return `<path fill="${color}" d="M0 ${heights[0]}${path}V1000H0Z"/>`;
+  }
+  return `<div class="ac-scenery" aria-hidden="true"><div class="ac-sun"></div>
+    <svg viewBox="0 0 1600 1000" preserveAspectRatio="none">
+      <defs><linearGradient id="ac-dusk" x2="0" y2="1">
+        <stop stop-color="#655583"/><stop offset="1" stop-color="#f1a499"/>
+      </linearGradient><linearGradient id="ac-night" x2="0" y2="1">
+        <stop stop-color="#36365f"/><stop offset="1" stop-color="#12182f"/>
+      </linearGradient></defs>
+      ${ridge([430,480,460,505,472,510,489,535,550,504,539,509,521,463,425,447,381],42,'url(#ac-dusk)')}
+      ${ridge([348,381,453,485,533,546,590,567,581,589,543,579,534,571,505,465,473],38,'#554e78')}
+      ${ridge([516,549,523,578,590,638,657,642,615,617,605,611,556,537,472,409,366],29,'#44436b')}
+      ${ridge([425,480,512,552,618,635,681,710,684,701,648,638,597,626,560,492,471],24,'url(#ac-night)')}
+      ${ridge([560,620,654,679,717,770,798,823,798,767,727,676,668,629,561,567,514],16,'#1b203e')}
+      ${ridge([632,673,719,755,789,831,881,903,891,859,820,779,752,708,696,611,553],19,'#11162d')}
+    </svg></div>`;
+}
+
 async function entryPage() {
   const style=document.createElement('style');
   style.textContent=accessStyles;
   document.head.append(style);
-  document.body.innerHTML='<main class="ac-entry"><div class="ac-shell" aria-live="polite">Opening HOME OPS…</div></main>';
+  document.body.innerHTML=`<main class="ac-entry">${entryLandscape()}
+    <div class="ac-time"><div></div><time></time></div>
+    <div class="ac-shell" aria-live="polite">Opening HOME OPS…</div></main>`;
   const shell=document.querySelector('.ac-shell');
+  const clock=document.querySelector('.ac-time');
+  function tick(){
+    const now=new Date();
+    clock.firstChild.textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+    clock.lastChild.textContent=now.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}).replace(/\s*[ap]m$/i,'');
+    setTimeout(tick,60000-now.getSeconds()*1000-now.getMilliseconds());
+  }
+  tick();
   let view='', previous='';
   const brand=`<div class="ac-brand"><span>${accessMark}</span>HOME OPS</div>`;
   function render(data,mode) {
@@ -63,28 +108,51 @@ async function entryPage() {
     const command=(data.container?(data.classic?'docker compose -f compose.yaml -f compose.local.yaml':'docker compose -f compose.install.yaml')+
       ' exec dashboard python server.py':'python3 server.py')+
       (recover?' --recover':' --pair');
-    shell.innerHTML=brand+(guest?`
+    shell.parentNode.dataset.mode=mode;
+    shell.innerHTML=login?`
+      <div class="ac-avatar">${accessMark}</div>
+      <h1>HOME OPS</h1>
+      <form>
+        <input type="text" name="username" value="admin" autocomplete="username" hidden>
+        <div class="ac-unlock">
+          <input type="password" name="password" aria-label="Admin password" autocomplete="current-password" required maxlength="256" placeholder="Enter password">
+          <button type="submit" aria-label="Sign in" title="Sign in"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+        </div>
+        <div role="alert"></div>
+      </form>
+      <button type="button" class="ac-quiet" id="ac-recover">Forgot password?</button>
+      ${data.apps.length?'<button class="ac-quiet" id="ac-guest">View shared apps</button>':''}
+    `:brand+(guest?`
       <div class="ac-heading"><h1>Shared apps</h1><small>Guest</small></div>
       ${guestLinks(data.apps)}
       <button class="ac-quiet" id="ac-login">${accessShield} Admin sign in</button>`:`
-      <h1>${login?'Welcome back':recover?'Recover access':'Create your admin account'}</h1>
+      <h1>${recover?'Recover access':'Create your admin account'}</h1>
       <form>
         <input type="text" name="username" value="admin" autocomplete="username" hidden>
-        ${login?'<p>Sign in to manage your dashboard.</p>':`
-          <p>Run this on the server in your installation folder. The code is valid for 10 minutes.</p>
-          <code>${command}</code>
-          ${recover?'<small>Recovery signs everyone out and makes all guest links private.</small>':''}
-          <label class="ac-field">One-time code<input name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required maxlength="32"></label>`}
-        ${login?passwordField('password','Admin password'):newPasswordFields()}
+        <details class="ac-help">
+          <summary>How do I get a ${recover?'recovery':'setup'} code?</summary>
+          <ol>
+            <li>Open a terminal on the HOME OPS server, locally or over SSH. Sign in as the account that runs HOME OPS.</li>
+            <li>Run this command from your HOME OPS directory.
+              <code>${accessEscape(command)}</code>
+            </li>
+            <li>Copy the code from the terminal into the one-time code field within 10 minutes. Keep it private.</li>
+          </ol>
+          <p>No server access? Ask the server administrator to ${recover?'reset the password':'complete setup'}.</p>
+        </details>
+          <label class="ac-field">One-time code<input name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required maxlength="32"></label>
+        ${newPasswordFields()}
+        ${recover?'<small>Resetting signs everyone out and makes all guest links private.</small>':''}
         <div role="alert"></div>
-        <button type="submit" class="ac-primary">${login?'Sign in':recover?'Reset password':'Create account'} <span>→</span></button>
+        <button type="submit" class="ac-primary">${recover?'Reset password':'Create account'}</button>
       </form>
-      ${data.paired?`<button class="ac-quiet" id="ac-recover">${login?'Forgot password?':'Back to sign in'}</button>`:''}
+      ${data.paired?'<button class="ac-quiet" id="ac-recover">Back to sign in</button>':''}
       ${data.apps.length?'<button class="ac-quiet" id="ac-guest">View shared apps</button>':''}`);
     const bind=(id,mode)=>{const el=shell.querySelector('#ac-'+id); if(el) el.onclick=()=>render(data,mode);};
     bind('login','login'); bind('recover',login?'recover':'login'); bind('guest','guest');
     const form=shell.querySelector('form');
     if (!form) return;
+    if(login && matchMedia('(pointer:fine)').matches) form.elements.password.focus({preventScroll:true});
     form.onsubmit=async event=>{
       event.preventDefault();
       const values=Object.fromEntries(new FormData(form));
@@ -99,6 +167,7 @@ async function entryPage() {
         leaveDashboard();
       } catch(e) {
         error.textContent=e.message;
+        if(login)form.elements.password.select();
         submit.disabled=false;
       }
     };
@@ -130,19 +199,18 @@ function installAccess(root) {
   const style=document.createElement('style');
   style.textContent=accessStyles;
   document.head.append(style);
-  let last=Date.now();
+  let last=Date.now()-60000;
   function active(event) {
     if (!event.isTrusted || Date.now()-last<60000) return;
     last=Date.now();
-    accountRequest('active').catch(()=>{});
+    accountRequest('active').catch(()=>{last=0;});
   }
-  for (const name of ['pointerdown','keydown','wheel']) window.addEventListener(name,active,{passive:true});
+  for (const name of ['pointerdown','keydown','wheel','touchstart']) window.addEventListener(name,active,{passive:true});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden) accountRequest('check').catch(()=>{});
+  });
   window.addEventListener('pageshow',e=>{if(e.persisted)leaveDashboard();});
-  const dialog=document.createElement('dialog');
-  dialog.id='ac-admin';
-  dialog.setAttribute('aria-labelledby','ac-title');
-  dialog.addEventListener('close',()=>dialog.replaceChildren());
-  root.append(dialog);
+
 }
 
 async function confirmEdit() {
@@ -174,111 +242,4 @@ async function confirmEdit() {
     };
     d.showModal();
   });
-}
-
-async function openAdmin() {
-  const dialog=document.getElementById('ac-admin');
-  if (!dialog || dialog.open) return;
-  dialog.innerHTML=`<div class="ac-top"><span>${accessShield}</span><h2 id="ac-title">Administration</h2>
-    <button class="ac-close" aria-label="Close administration">×</button></div>
-    <div class="ac-nav">${['Guests','Security','Sessions'].map((s,i)=>`<button data-pane="${i}" aria-pressed="${!i}">${s}</button>`).join('')}</div>
-    <div class="ac-content">Loading…</div><div class="ac-message" role="status"></div>`;
-  dialog.showModal();
-  dialog.querySelector('.ac-close').onclick=()=>dialog.close();
-  const panel=dialog.querySelector('.ac-content'),message=dialog.querySelector('.ac-message');
-  const nav=[...dialog.querySelectorAll('[data-pane]')];
-  let data,busy=false;
-  const report=(text,error=false)=>{message.textContent=text;message.classList.toggle('ac-error',error);};
-  async function submit(op,body,success,tab) {
-    if (busy) return;
-    busy=true;
-    report('Working…');
-    dialog.querySelectorAll('button:not(.ac-close)').forEach(el=>el.disabled=true);
-    try {
-      const result=await accountRequest(op,body);
-      if (op==='logout') return leaveDashboard();
-      data=op==='password'?await accountRequest('details'):result;
-      if (!dialog.open || !panel.isConnected) return;
-      show(tab);
-      report(success);
-    } catch(e) { report(e.message,true); }
-    finally {
-      busy=false;
-      if(panel.isConnected) dialog.querySelectorAll('button').forEach(el=>el.disabled=false);
-    }
-  }
-  function show(i) {
-    report('');
-    nav.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-    panel.scrollTop=0;
-    if (i===0) {
-      panel.innerHTML=`<form>
-        <div class="ac-heading"><h3>Guest access</h3><small></small></div>
-        <p>Anyone with dashboard access can open shared links without signing in. Guests cannot edit.</p>
-        ${data.apps.length>6?'<input class="ac-search" aria-label="Filter apps" type="search" placeholder="Filter by name or URL" autocomplete="off">':''}
-        <div class="ac-list">${data.apps.map((app,k)=>`<label>
-          <span><strong>${accessEscape(app.name)}</strong><small>${accessEscape(app.href)}</small></span>
-          <select name="${app.id}" aria-label="Permission for ${accessEscape(app.name)}">
-            ${[['private','Private'],['link','Link only'],['status','Link + status']].map(([v,n])=>`<option value="${v}" ${v===app.grant?'selected':''}>${n}</option>`).join('')}
-          </select></label>`).join('') || '<p>No eligible apps yet. Add a shortcut with a plain URL.</p>'}</div>
-        <small>Links with queries or fragments stay private.</small>
-        <div class="ac-confirm">${passwordField('current','Confirm admin password')}</div>
-        <div class="ac-actions"><button type="button" id="ac-private">Make all private</button><button class="ac-primary" type="submit">Save access</button></div>
-      </form>`;
-      const form=panel.querySelector('form'), selects=[...form.querySelectorAll('select')];
-      const current=form.elements.current;
-      const filter=form.querySelector('.ac-search');
-      if (filter) {
-        filter.oninput=()=>{
-          const term=filter.value.trim().toLowerCase();
-          selects.forEach((el,k)=>{
-            const app=data.apps[k];
-            el.closest('label').hidden=!(app.name+' '+app.href).toLowerCase().includes(term);
-          });
-        };
-        filter.onkeydown=e=>{if(e.key==='Enter')e.preventDefault();};
-      }
-      const refresh=()=>{
-        const count=selects.filter(el=>el.value!=='private').length;
-        const dirty=selects.some((el,k)=>el.value!==data.apps[k].grant);
-        panel.querySelector('.ac-heading small').textContent=dirty?'Unsaved':count?count+' shared':'Private';
-        selects.forEach(el=>el.classList.toggle('ac-shared',el.value!=='private'));
-        const adding=selects.some((el,k)=>el.value!=='private' && el.value!==data.apps[k].grant &&
-          (el.value==='status' || data.apps[k].grant==='private'));
-        current.disabled=!adding;
-        current.closest('.ac-confirm').hidden=!adding;
-      };
-      form.onchange=refresh;
-      refresh();
-      panel.querySelector('#ac-private').onclick=()=>{
-        if(filter){filter.value='';filter.oninput();}
-        selects.forEach(el=>el.value='private');refresh();
-      };
-      form.onsubmit=e=>{
-        e.preventDefault();
-        const grants=Object.fromEntries(selects.filter(el=>el.value!=='private').map(el=>[el.name,el.value]));
-        submit('share',{grants,current:current.value},'Guest permissions saved.',0);
-      };
-    } else if (i===1) {
-      panel.innerHTML=`<form><h3>Change password</h3><p>Other sessions will end immediately.</p>
-        ${passwordField('current','Current password')}${newPasswordFields()}
-        <button type="submit" class="ac-primary">Update password</button></form>`;
-      panel.querySelector('form').onsubmit=e=>{
-        e.preventDefault();
-        const values=Object.fromEntries(new FormData(e.target));
-        try { validatePassword(values); } catch(error) {return report(error.message,true);}
-        submit('password',{current:values.current,password:values.password},'Password updated. Other sessions ended.',1);
-      };
-    } else {
-      panel.innerHTML=`<h3>Signed-in devices</h3><p>Sessions expire after 30 minutes of inactivity or 12 hours in total.</p>
-        <div class="ac-list"><div><span><strong>This browser</strong><small>Signed in ${new Date(data.since*1000).toLocaleString()}</small></span><b>Active</b></div>
-        <div><strong>Other sessions</strong><b>${data.sessions-1}</b></div></div>
-        <div class="ac-actions"><button id="ac-revoke">End other sessions</button>
-        <button class="ac-primary" id="ac-logout">Sign out</button></div>`;
-      panel.querySelector('#ac-revoke').onclick=()=>submit('revoke',{},'Other sessions ended.',2);
-      panel.querySelector('#ac-logout').onclick=()=>submit('logout',{},'',2);
-    }
-  }
-  nav.forEach((button,i)=>button.onclick=()=>{if(data)show(i);});
-  await submit('details',{},'',0);
 }

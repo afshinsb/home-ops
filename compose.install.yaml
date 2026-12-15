@@ -1,7 +1,7 @@
 name: home-ops
 services:
   dashboard:
-    image: home-ops:1.5.0
+    image: home-ops:1.5.1
     pull_policy: never
     restart: unless-stopped
     ports:

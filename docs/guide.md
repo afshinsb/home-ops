@@ -21,7 +21,7 @@ Enter the code directly in [HOME OPS](http://127.0.0.1:8080/) and choose a uniqu
 
 ### Guest permissions
 
-In **Settings**, choose the shield beside the info icon, then **Guests**. Search appears when you have more than six eligible shortcuts. Choose a permission for each app and select **Save access**. Confirm your password to expand access.
+Open **Settings → Guest Permissions**. Search by app or filter by category. Set access individually or select matching apps and use **Set access**. Choose **Preview** to review the guest page before saving. Confirm your password to expand access.
 
 | Permission | Visible without signing in |
 |---|---|
@@ -29,13 +29,13 @@ In **Settings**, choose the shield beside the info icon, then **Guests**. Search
 | Link only | App name and exact destination |
 | Link + status | Name, destination and a basic availability indicator |
 
-Shared links appear on a separate guest page. Guests have no edit controls or access to the private catalog, profile, reports or raw telemetry. Choose **Admin sign in** to return to your dashboard. Select **Make all private**, then **Save access** to stop sharing. Open guest pages check for changes every ten seconds.
+Shared links appear on a separate guest page. Guests have no edit controls or access to the private catalog, profile, reports or raw telemetry. Choose **Admin sign in** to return to your dashboard. Clear the filters, select all apps, choose **Private**, then **Save** to stop sharing. Open guest pages check for changes every ten seconds.
 
 Share only destinations safe for anyone who can reach this instance. Changing a name or URL prevents the existing permission from matching. Links containing credentials, queries or fragments are excluded. A path can also contain secrets, so review the entire address. Revoking a link cannot erase a previously seen URL. Secure each destination independently. In browser-only mode the server knows the original catalog links. Use the shared installer to control guest access to saved shortcuts.
 
 ### Sessions and recovery
 
-**Security** changes your password and ends other sessions. **Sessions** shows when you signed in and lets you end other sessions or sign out here. Up to eight sessions can be active. Server restarts end all sessions. Idle sessions expire after 30 minutes and all sessions expire after 12 hours. App edits require recent password confirmation. After 15 minutes you may be prompted again before entering the editor or saving. Five unsuccessful attempts in a minute temporarily pause password checks across this single account.
+**Account & Security** lets you sign out or change your password. A password change ends other sessions. **Sessions** shows browser and device estimates, activity and expiry. Sign out one other session or all of them. Up to eight sessions can be active. Server restarts end all sessions. Idle sessions expire after 30 minutes and all sessions expire after 12 hours. App edits require recent password confirmation. After 15 minutes you may be prompted again before entering the editor or saving. Five unsuccessful attempts in a minute temporarily pause password checks across this single account.
 
 If you lose the password, run the pairing command above with `--recover` in place of `--pair`. Select **Forgot password?** on the sign-in page. Completing recovery signs everyone out and clears guest permissions. Your apps and preferences remain intact.
 
@@ -168,7 +168,7 @@ python3 server.py --weather --photos
 
 ## About and updates
 
-Open Settings and select the small info icon beside its title. About shows the version, creator credit and a link to GitHub releases. Select **Check now** to compare the installed version with GitHub and see the check time. This bypasses the automatic cache. Manual checks within 15 seconds share a result. Start the server with `--updates` to also compare versions when About opens. The server requests the latest stable tag from GitHub, caches a successful response for two minutes and never installs updates. Without this flag, the link is available without an automatic request.
+Open **Settings → About**. About shows the version, creator credit and a link to GitHub releases. Use the refresh button to compare the installed version with GitHub. This bypasses the automatic cache. Manual checks within 15 seconds share a result. Start the server with `--updates` to also compare versions when About opens. The server requests the latest stable tag from GitHub, caches a successful response for two minutes and never installs updates. Without this flag, the link is available without an automatic request.
 
 ## Shared profile
 
@@ -211,4 +211,4 @@ Inside Docker the server listens on all container interfaces. Compose publishes 
 
 ### Verify the download
 
-Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.5.0.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
+Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.5.1.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.

@@ -26,6 +26,8 @@ def shareable(config, layout):
         if key in source or edit.get('custom'):
             source[key] = {**source.get(key, {}), **edit}
     order = [i for g in layout.get('groups', []) for i in g['items']]
+    categories = {a['id']:g.get('category', 'other').title() for g in config['groups'] for a in g['services']}
+    categories.update({i:g['name'] for g in layout.get('groups', []) for i in g['items']})
     result = {}
     for key in dict.fromkeys(order + list(source)):
         if key not in source or key in layout.get('hidden', []):
@@ -44,8 +46,19 @@ def shareable(config, layout):
             continue
         name = app['name']
         grant = digest(json.dumps([key, name, href]))
-        result[grant] = dict(name=name, href=href, key=key)
+        result[grant] = dict(name=name, href=href, key=key, category=categories.get(key) or 'Other')
     return result
+
+
+def device_label(agent):
+    # Display hints only. Never use browser identification to authorize access.
+    browser = next((name for tag,name in (
+        ('Edg','Edge'), ('OPR/','Opera'), ('Firefox/','Firefox'), ('FxiOS/','Firefox'),
+        ('Chrome/','Chrome'), ('CriOS/','Chrome'), ('Safari/','Safari')) if tag in agent), 'Browser')
+    system = next((name for tag,name in (
+        ('iPhone','iPhone'), ('iPad','iPad'), ('Android','Android'), ('Windows','Windows'),
+        ('Macintosh','Mac'), ('CrOS','ChromeOS'), ('Linux','Linux')) if tag in agent), '')
+    return browser + (' on ' + system if system else '')
 
 
 class Denied(Exception):
@@ -105,13 +118,14 @@ class Access:
         self.sessions = {k:s for k,s in self.sessions.items()
                          if now-s['start'] < 43200 and now-s['active'] < 1800}
 
-    def _session(self):
+    def _session(self, device):
         self._expire()
         if len(self.sessions) >= 8:
             self.sessions.pop(next(iter(self.sessions)))
         token = secrets.token_urlsafe(32)
         now = time.monotonic()
-        self.sessions[digest(token)] = dict(start=now, active=now, verified=now, created=int(time.time()))
+        self.sessions[digest(token)] = dict(start=now, active=now, verified=now, created=int(time.time()),
+                                            device=device, id=secrets.token_hex(12))
         return token
 
     def signed_in(self, token):
@@ -123,9 +137,20 @@ class Access:
         with self.lock:
             return self.signed_in(token) and time.monotonic()-self.sessions[digest(token)]['verified'] < 900
 
-    def action(self, op, payload, token, available):
+    def _devices(self, key):
+        now = time.monotonic()
+        return [dict(id=s['id'], device=s['device'], current=k==key, created=s['created'],
+                     idle=int(now-s['active']), remaining=max(0,int(min(
+                         1800-(now-s['active']),43200-(now-s['start'])))))
+                for k,s in sorted(self.sessions.items(),key=lambda item:(item[0]!=key,-item[1]['active']))]
+
+    def _revision(self, links):
+        return digest(json.dumps([[(k,a['category']) for k,a in links.items()],self.owner['grants']],sort_keys=True))
+
+    def action(self, op, payload, token, available, *, agent="", readings=None):
         with self.lock:
             require(isinstance(payload, dict))
+            device = device_label(agent)
             if op == 'pair':
                 self._limit()
                 code = payload.get('code')
@@ -139,10 +164,10 @@ class Access:
                 self._set_password(payload.get('password'), {})
                 self.pair_file.unlink(missing_ok=True)
                 self.failures.clear()
-                return {}, self._session()
+                return {}, self._session(device)
             if op == 'login':
                 self._verify(payload.get('password'))
-                return {}, self._session()
+                return {}, self._session(device)
             if not self.signed_in(token):
                 raise Denied(401)
             key = digest(token)
@@ -157,44 +182,63 @@ class Access:
             if op == 'active':
                 self.sessions[key]['active'] = time.monotonic()
                 return {}, None
-            if op == 'revoke':
+            if op == 'check':
+                return {}, None
+            if op == 'devices':
+                return dict(devices=self._devices(key)), None
+            if op == 'revoke-one':
+                target=next((k for k,s in self.sessions.items() if s['id']==payload.get('id')),None)
+                if not target or target==key:
+                    raise Denied(409)
+                self.sessions.pop(target)
+            elif op == 'revoke':
                 self.sessions = {key:self.sessions[key]}
             elif op == 'password':
                 self._verify(payload.get('current'))
                 require(payload.get('password') != payload.get('current'))
                 self._set_password(payload.get('password'), self.owner['grants'])
-                return {}, self._session()
-            elif op == 'share':
+                return {}, self._session(device)
+            elif op in ('share','preview'):
                 grants = payload.get('grants')
                 require(isinstance(grants, dict))
                 links = available()
+                if payload.get('revision') != self._revision(links):
+                    raise Denied(409)
                 require(all(k in links and v in ('link','status') for k,v in grants.items()))
+                if op == 'preview':
+                    return dict(apps=self._guest_rows(links, grants, readings)), None
                 if any(k not in self.owner['grants'] or (v == 'status' and self.owner['grants'][k] != v)
                        for k,v in grants.items()):
                     self._verify(payload.get('current'))
                 self._save(dict(self.owner, grants=grants))
             elif op != 'details':
                 raise Denied()
-            links = available()
-            apps = [dict(name=a['name'], href=a['href'], id=k,
+            if op != 'share':
+                links = available()
+            apps = [dict(name=a['name'], href=a['href'], id=k, category=a['category'],
                          grant=self.owner['grants'].get(k, 'private')) for k,a in links.items()]
-            return dict(apps=apps, sessions=len(self.sessions), since=self.sessions[key]['created']), None
+            return dict(apps=apps, devices=self._devices(key), revision=self._revision(links),
+                        sessions=len(self.sessions), since=self.sessions[key]['created']), None
 
     def guest(self, available, readings):
         with self.lock:
             grants = self.owner['grants'] if self.owner else {}
             if not grants:
                 return []
-            apps = []
-            data = None
-            for key, app in available().items():
-                if key not in grants:
-                    continue
-                row = dict(name=app['name'], href=app['href'])
-                if grants[key] == 'status':
-                    if data is None:
-                        data = readings().get('apps', {})
-                    status = data.get(app['key'], {}).get('status')
-                    row['status'] = status if status in ('healthy','reachable','offline','down','degraded') else 'unknown'
-                apps.append(row)
-            return apps
+            return self._guest_rows(available(), grants, readings)
+
+    @staticmethod
+    def _guest_rows(links, grants, readings):
+        apps = []
+        data = None
+        for key, app in links.items():
+            if key not in grants:
+                continue
+            row = dict(name=app['name'], href=app['href'])
+            if grants[key] == 'status':
+                if data is None:
+                    data = readings().get('apps', {})
+                status = data.get(app['key'], {}).get('status')
+                row['status'] = status if status in ('healthy','reachable','offline','down','degraded') else 'unknown'
+            apps.append(row)
+        return apps
