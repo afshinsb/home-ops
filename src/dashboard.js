@@ -103,6 +103,7 @@ function appearance(saved) {
     monochrome: saved.monochrome === true,
     typeface: typefaces.some(([key]) => key === saved.typeface) ? saved.typeface : 'apple',
     dots: Object.fromEntries(dotTypes.map(([tone]) => [tone, saved.dots?.[tone] ?? (tone !== 'good' || saved.showUp === true || options.setup)])),
+    showWeather: saved.showWeather !== false,
     newTabs: saved.newTabs === true,
     panelOrder: [...new Set([...(Array.isArray(saved.panelOrder)?saved.panelOrder:[]),...panelIds])].filter(id=>panelIds.includes(id)),
     panelWidths: {...saved.panelWidths},
@@ -126,7 +127,7 @@ function save() {
       manualTransparency: state.manualTransparency,
       windowTransparency: state.windowTransparency, windowPhoto: state.windowPhoto,
       surface: state.surface, photoMode: state.photoMode, monochrome: state.monochrome, strength: state.strength, blur: state.blur,
-      theme: state.theme, typeface: state.typeface, accentFamily: state.accent, shape: state.shape, iconSize: state.iconSize, spacingX: state.spacingX, spacingY: state.spacingY, contentWidth: state.contentWidth, dots: state.dots, start: state.start, launcher: state.layout, labels: state.labels, hidden: [...state.hidden], newTabs: state.newTabs,
+      theme: state.theme, typeface: state.typeface, accentFamily: state.accent, shape: state.shape, iconSize: state.iconSize, spacingX: state.spacingX, spacingY: state.spacingY, contentWidth: state.contentWidth, dots: state.dots, start: state.start, launcher: state.layout, labels: state.labels, hidden: [...state.hidden], newTabs: state.newTabs, showWeather:state.showWeather,
     });
   } catch {
     announce('Browser storage is unavailable. Changes apply to this session.');
@@ -677,13 +678,18 @@ let photoUrl, photoBusy = false, retryPhotoAt = 0;
 const photoCache = 'home-ops-background-v1-'+(options.photos?'online':'local');
 const photoKey = '/current-wallpaper';
 
+let wallpaperSource=profile.photo?.source||(options.photos?'online':'studio');
 function photoControls() {
   const panel = document.getElementById('prefs-background');
   if (!panel) return;
   const off = state.photoMode === 'off';
   const link = panel.querySelector('#photo-source');
-  if (options.photos && displayedPhoto && !off) link.href = 'https://picsum.photos/id/' + displayedPhoto + '/2560/1440.jpg';
+  if (wallpaperSource==='online' && displayedPhoto && !off) link.href = 'https://picsum.photos/id/' + displayedPhoto + '/2560/1440.jpg';
   else link.removeAttribute('href');
+  const picker=panel.querySelector('#wallpaper-picker');
+  if(picker){picker.disabled=photoBusy||off;picker.value=wallpaperSource;}
+  link.hidden=wallpaperSource!=='online';
+  if(!link.hidden)link.textContent='Picsum';
   panel.querySelector('.photo-status').textContent = off ? '' : photoMessage;
   panel.querySelectorAll('input,button:not([data-action=preference])').forEach(el => el.disabled = off);
   const shuffle = panel.querySelector('[data-action=shuffle]');
@@ -873,7 +879,7 @@ async function showPhoto(response, request) {
   }
 }
 
-async function loadPhoto(shuffle = false) {
+async function loadPhoto(shuffle = false, source = '') {
   const request = ++photoRequest;
   const root = document.getElementById('home-ops');
   const today = photoDay();
@@ -924,10 +930,14 @@ async function loadPhoto(shuffle = false) {
     const response = await fetch('/api/background', {cache:'no-store',signal:AbortSignal.timeout(22000),
       method:options.shared?'POST':'GET',
       headers:{'X-Home-Ops':'photo','X-Previous-Photo':displayedPhoto || '',
-        'X-Photo-Mode':shuffle?'shuffle':state.photoMode,'X-Photo-Day':String(today),'X-Preferred-Photo':preferred}});
+        'X-Wallpaper-Source':source,'X-Photo-Mode':shuffle?'shuffle':state.photoMode,'X-Photo-Day':String(today),'X-Preferred-Photo':preferred}});
     if (!response.ok) throw Error('Provider unavailable');
     const stored = response.clone();
     await showPhoto(response, request);
+    if(request===photoRequest){
+      wallpaperSource=source||profile.photo?.source||wallpaperSource;
+      if(options.shared)profile.photo={...profile.photo,id:displayedPhoto,source:wallpaperSource};
+    }
     if (request !== photoRequest) return;
     photoMessage = '';
     let remembered=false;
@@ -1043,6 +1053,7 @@ function paint({preserveFocus = true, live = false} = {}) {
   trigger.setAttribute('aria-label','Show sections, current page ' + pageLabel);
   trigger.dataset.tip='Sections · ' + pageLabel;
   const root = document.getElementById('home-ops');
+  root.querySelector('#wx-header').hidden=!options.weather||!state.showWeather;
   if (root.dataset.surface !== state.surface) root.dataset.surface = state.surface;
   if (root.dataset.typeface !== state.typeface) root.dataset.typeface = state.typeface;
   applyIconSize(root);
@@ -1246,7 +1257,8 @@ const settingsGroups=[
     ['icons','App Icons','grid','#d66b33','shape spacing horizontal vertical size scale']
   ]],
   ['Dashboard',[
-    ['apps','Launcher','boxes','#4878d8','apps layout category labels open links tabs width start page shelves dock grid list'],
+    ['apps','Launcher','boxes','#4878d8','setup wizard discover import apps layout category labels open links tabs width start page shelves dock grid list'],
+    ...(options.weather?[['weather','Weather','globe','#268ab4','city locations forecast temperature weather']]:[]),
     ['overview','Overview & Status','activity','#178c73','panels show hide widgets health dots indicators']
   ]],
   ['Administration',[
@@ -1293,7 +1305,13 @@ function settingsDialog(){
       <output id="icon-percent" for="icon-size">${state.iconSize}%</output>
       <button type="button" data-action="reset-size" aria-label="Reset app icon size" data-tip="Reset size">${icon('reset',14)}</button></div></div>
     </div></div>
+    <div class="pref-page" id="prefs-weather" hidden>
+      <label class="ho-setting"><strong>Show weather in header</strong><input id="weather-switch" type="checkbox" role="switch" ${state.showWeather?'checked':''}></label>
+      <div class="ho-setting"><strong>Locations</strong><button type="button" class="extra-control" id="weather-open" ${state.showWeather?'':'disabled'}>Manage cities ›</button></div>
+      <p class="extra-hint">City search and forecasts use Open-Meteo. Your device location stays private.</p>
+    </div>
     <div class="pref-page" id="prefs-apps" hidden>
+      ${options.workspace?'<div class="ho-setting"><strong>Setup</strong><button type="button" class="extra-control" id="run-setup">Open setup wizard ›</button></div>':''}
     ${dimensionControl('contentWidth')}
     <div class="ho-setting"><strong>Layout</strong>
     <div class="ho-segment">${choices('layout', layouts)}</div></div>
@@ -1315,7 +1333,13 @@ function settingsDialog(){
     <div class="pref-page" id="prefs-background" hidden>
       <div class="photo-preview">
         <div class="photo-sample"></div>
-        <div class="photo-caption"><a id="photo-source" target="_blank" rel="noreferrer">${options.photos?'Picsum '+icon('external',13):'Studio'}</a>
+        <div class="photo-caption">
+          ${options.workspace?`<select id="wallpaper-picker" aria-label="Wallpaper source">
+            <option value="studio">Studio</option><option value="online">Online · Picsum</option>
+            <option value="personal">Personal</option><option value="add">Add photos…</option>
+            <option value="clear">Clear collection…</option></select>
+            <input hidden id="wallpaper-files" type="file" multiple accept="image/jpeg,image/png,image/webp">`:''}
+          <a id="photo-source" target="_blank" rel="noreferrer">${options.photos?'Picsum '+icon('external',13):'Studio'}</a>
           <button type="button" data-action="shuffle">${icon('shuffle',15)} Shuffle</button></div>
       </div>
       <div class="ho-setting"><strong>Style</strong>
@@ -1338,6 +1362,7 @@ function settingsDialog(){
 function setupPreferences(dialog){
   const frame=dialog.querySelector('.pref-frame'),nav=frame.querySelector('nav'),heading=frame.querySelector('.pref-detail h2');
   const search=frame.querySelector('.pref-find input'),admin=frame.querySelector('#prefs-admin');
+  setupExtras(frame);
   const back=frame.querySelector('.pref-back');
   const list=frame.querySelector('#panel-list');
   list.onchange=e=>{

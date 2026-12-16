@@ -6,7 +6,7 @@ COPY server.py collect.py LICENSE ./
 COPY src/*.js src/*.css ./src/
 ENV HOME_OPS_ACCESS_DIR=/data/access
 RUN python -m pip install --no-cache-dir --only-binary=:all: cryptography==49.0.0
-COPY src/vault.py src/hosts.py src/access.py src/profile_store.py src/health.py src/integrations.py ./src/
+COPY src/discovery.py src/studio.py src/vault.py src/hosts.py src/access.py src/profile_store.py src/health.py src/integrations.py ./src/
 RUN mkdir /data && chown 10001:10001 /data
 COPY examples/catalog.json examples/telemetry.json ./examples/
 USER 10001:10001

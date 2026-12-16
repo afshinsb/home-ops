@@ -111,7 +111,7 @@ In an installed workspace, choose **All apps → Workspace**. Give your dashboar
 
 **Services**
 
-Choose **Services → Add service** to [connect a service](docs/integrations.md) or map numeric fields from a JSON API. Review shortcuts discovered from Docker labels before adding them.
+Choose **Services → Add service** to [connect a service](docs/integrations.md) or map numeric fields from a JSON API. Review shortcuts from [automatic discovery](docs/guide.md#automatic-discovery) before adding them. You can skip the wizard after pairing and reopen it under **Settings → Launcher**.
 
 - **Infrastructure** · Docker, Proxmox, Portainer, Traefik, Prometheus, Alertmanager
 - **Media** · Jellyfin, Plex, Emby, Immich, Seerr
@@ -139,7 +139,7 @@ Export your shared configuration, restore it or undo the last restore. [What the
 
 ### Install with Docker Compose
 
-Download [compose.install.yaml](https://github.com/afshinsb/home-ops/releases/download/v1.6.1/compose.install.yaml) into an empty folder. From that folder, run these two commands. Docker pulls the public v1.6.1 image for AMD64 or ARM64.
+Download [compose.install.yaml](https://github.com/afshinsb/home-ops/releases/download/v1.6.2/compose.install.yaml) into an empty folder. From that folder, run these two commands. Docker pulls the public v1.6.2 image for AMD64 or ARM64.
 
 ```sh
 docker compose -f compose.install.yaml up -d --wait
@@ -152,16 +152,16 @@ On the Docker host, open [HOME OPS](http://127.0.0.1:8080/), enter the one-time 
 
 Prefer Python? Install `cryptography` using `python3 -m pip install cryptography` in your virtual environment before using or upgrading saved integration credentials. The dashboard runs without this package when using keyless or environment-managed integrations. In the extracted source folder run `python3 server.py --setup` or `py -3 server.py --setup` on Windows. Run `python3 server.py --pair` in a second terminal (Windows uses `py -3 server.py --pair`). No catalog file is required.
 
-For guided installation, backups and rollback, download [manage.py](https://github.com/afshinsb/home-ops/releases/download/v1.6.1/manage.py) alongside the Compose file. Run `python3 manage.py install` for a new installation or [follow the upgrade guide](docs/guide.md#guided-docker-maintenance) for an existing volume.
+For guided installation, backups and rollback, download [manage.py](https://github.com/afshinsb/home-ops/releases/download/v1.6.2/manage.py) alongside the Compose file. Run `python3 manage.py install` for a new installation or [follow the upgrade guide](docs/guide.md#guided-docker-maintenance) for an existing volume.
 
-### Try v1.6.1 alongside an existing installation
+### Try v1.6.2 alongside an existing installation
 
 Use the source ZIP or an offline image from this build. The [preview Compose file](compose.preview.yaml) uses port **8160** and a separate volume named `home-ops-preview-profile`. It will not pick up an existing standard profile.
 
-From the extracted source folder, run the following commands. If you downloaded a prebuilt image, replace the first command with `docker load -i home-ops-1.6.1-linux-amd64.tar.gz`. Use the `arm64` archive on Apple Silicon and 64-bit Raspberry Pi systems.
+From the extracted source folder, run the following commands. If you downloaded a prebuilt image, replace the first command with `docker load -i home-ops-1.6.2-linux-amd64.tar.gz`. Use the `arm64` archive on Apple Silicon and 64-bit Raspberry Pi systems.
 
 ```sh
-docker build -t home-ops:1.6.1 .
+docker build -t home-ops:1.6.2 .
 docker compose -f compose.preview.yaml up -d --wait
 docker compose -f compose.preview.yaml exec dashboard python server.py --pair
 ```

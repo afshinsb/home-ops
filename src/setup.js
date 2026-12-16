@@ -6,9 +6,14 @@ function healthOptions() {
 }
 
 function setupWizard(root) {
+  if(document.getElementById('ho-setup'))return;
+  const returning=!!profile.launcher||!!state.apps.length;
+  const original={theme:state.theme,windowTransparency:state.windowTransparency,manualTransparency:state.manualTransparency};
+  let inventory=[];
   const candidates=new Map();
   function suggestions(){
     candidates.clear();
+    for(const row of inventory)candidates.set(row.href,row.name);
     for(const source of sources())for(const app of source.apps||[]){
       if(/^https?:\/\//i.test(app.href)&&safeUrl(app.href))candidates.set(app.href,app.name);
     }
@@ -31,11 +36,11 @@ function setupWizard(root) {
     <div class="setup-brand"><span class="about-mark"></span>HOME OPS <small>Setup</small></div>
     <h2 id="setup-title">Where do you want to start?</h2>
     <section class="setup-paths">
-      <p>Pick a starting point. You can use all three in the same workspace.</p>
-      ${[['apps','grid','Launch apps','Organize bookmarks and shortcuts.'],
-         ['services','boxes','Connect services','Add a service or discover Docker apps.'],
-         ['hosts','server','Monitor machines','Track computers with a lightweight agent.']].map(([id,mark,title,detail])=>
+      ${[['discover','boxes','Discover my services','Review apps from connected hosts and Docker.'],
+         ['apps','grid',returning?'Add an app':'Start from scratch','Choose a look and paste a shortcut.'],
+         ['import','archive','Import configuration','Restore a HOME OPS backup.']].map(([id,mark,title,detail])=>
          `<button type="button" data-path="${id}">${icon(mark,22)}<span><strong>${title}</strong><small>${detail}</small></span><b>›</b></button>`).join('')}
+      <div class="setup-quick"><button type="button" id="setup-later">${returning?'Close':'Skip for now'}</button></div>
     </section>
     <section hidden>
       <p>Your layout follows you across signed-in devices. Only apps you choose to share appear for guests.</p>
@@ -105,8 +110,13 @@ function setupWizard(root) {
     next.textContent=path==='apps'?'Continue':path==='hosts'?'Set up hosts':'Set up services';
     (n===2 ? form.elements.link : n===1 ? form.querySelector(':checked') : form.querySelector('[data-path]')).focus();
   }
+  form.querySelector('#setup-later').onclick=()=>{
+    if(returning){Object.assign(state,original);dialog.close();dialog.remove();paint();return;}
+    path='apps';finish(true);
+  };
   form.querySelectorAll('[data-path]').forEach(button=>button.onclick=()=>{
     path=button.dataset.path;
+    if(path!=='apps')return finish(true);
     page(1);
   });
   form.querySelector('#setup-previous').onclick=()=>page(0);
@@ -119,9 +129,11 @@ function setupWizard(root) {
     if(step===2)finish(false);
   };
   async function finish(skip) {
+    if(form.inert)return;
+    error.textContent='';
     const values=new FormData(form);
 
-    const layout=appEditor.defaults();
+    const layout=structuredClone(profile.launcher?.value||appEditor.defaults());
     if (!skip) {
       const name=values.get('label').trim(), href=values.get('link').trim();
       if (!name || !/^https?:\/\//i.test(href) || !safeUrl(href)) {
@@ -129,33 +141,38 @@ function setupWizard(root) {
         return;
       }
       const id=appEditor.uid();
-      const group=layout.groups.find(g=>g.id===values.get('category'));
+      const group=layout.groups.find(g=>g.id===values.get('category'))||layout.groups[0];
       group.items.push(id);
       const mark=autoIcon(name,href);
       layout.edits[id]={custom:true,name,href,icon:mark==='grid'?group.icon:mark,description:''};
     }
-    const buttons=form.querySelectorAll('button');
-    buttons.forEach(b=>b.disabled=true);
+    form.inert=true;
     try {
+      if((!returning||!skip)&&!await confirmEdit()){form.inert=false;return;}
       const prefs={...profile.preferences?.value,theme:values.get('theme'),launcher:values.get('launcher'),
         manualTransparency:state.manualTransparency,windowTransparency:state.windowTransparency};
-      await writeSection('preferences',prefs);
-      await writeSection('launcher',layout);
-      remember('preferences',prefs);
-      remember('launcher',layout);
+      if(path==='apps')await writeSection('preferences',prefs);
+      if(!returning||!skip)await writeSection('launcher',layout);
+      if(path==='apps')remember('preferences',prefs);
+      if(!returning||!skip)remember('launcher',layout);
       dialog.close();
       dialog.remove();
-      Object.assign(state,appearance(prefs));
-      appEditor.restore(layout);
+      if(path==='apps')Object.assign(state,appearance(prefs));else Object.assign(state,original);
+      if(!returning||!skip)appEditor.restore(layout);
       paint();
       await refresh();
-      if(path!=='apps')showWorkspace(path==='hosts'?3:1);
+      if(path!=='apps')showWorkspace(path==='import'?2:1);
     } catch (e) {
       error.textContent=e.message || 'Could not save. Reload and try again.';
-      buttons.forEach(b=>b.disabled=false);
+      form.inert=false;
     }
   }
-  dialog.oncancel=e=>e.preventDefault();
+  dialog.oncancel=e=>{e.preventDefault();if(!form.inert)page(0);};
+  discoveredApps().then(result=>{
+    inventory=result.apps;
+    if(inventory.length)form.querySelector('[data-path=discover] small').textContent=inventory.length+' suggestions ready to review';
+    if(step===2)suggestions();
+  });
   const timer=setInterval(()=>{if(step===2&&sources().length)suggestions();},5000);
   dialog.addEventListener('close',()=>clearInterval(timer),{once:true});
   root.append(dialog);
@@ -170,4 +187,82 @@ function setupWizard(root) {
   fit();
   viewport.addEventListener('resize',fit);
   dialog.addEventListener('close',()=>viewport.removeEventListener('resize',fit),{once:true});
+}
+
+function setupExtras(frame){
+  const start=frame.querySelector('#run-setup');
+  if(start)start.onclick=()=>{
+    closeDialog();
+    setupWizard(document.getElementById('home-ops'));
+  };
+  const weather=frame.querySelector('#weather-switch');
+  if(weather){
+    weather.onchange=()=>{
+      state.showWeather=weather.checked;
+      save();weatherUI.refresh();
+      frame.querySelector('#weather-open').disabled=!weather.checked;
+    };
+    frame.querySelector('#weather-open').onclick=()=>weatherUI.action('weather');
+  }
+  const picker=frame.querySelector('#wallpaper-picker');
+  if(!picker)return;
+  const files=frame.querySelector('#wallpaper-files');
+  const status=frame.querySelector('.photo-status');
+  const restore=()=>{picker.value=wallpaperSource;picker.disabled=photoBusy;};
+  async function library(op,image){
+    const res=await fetch('/api/wallpapers',{method:'POST',headers:{'X-Home-Ops':'wallpapers','Content-Type':'application/json'},
+      body:JSON.stringify({op,image}),signal:AbortSignal.timeout(20000)});
+    if(!res.ok)throw Error(res.status===428?'Confirm your password and try again.':'Could not save the collection. Use up to 12 images.');
+    return (await res.json()).count;
+  }
+  async function select(source){
+    if(source==='add'){files.click();restore();return;}
+    if(source==='clear'){
+      restore();
+      if(!confirm('Delete all uploaded wallpapers on this dashboard?')||!await confirmEdit())return;
+      await library('clear');
+      if(wallpaperSource==='personal')await loadPhoto(true,'studio');
+      status.textContent='Collection cleared.';
+      return;
+    }
+    if(source==='personal'){
+      if(!await confirmEdit())return;
+      if(!await library('count')){files.click();return;}
+    }
+    if(source!==wallpaperSource)await loadPhoto(true,source);
+  }
+  picker.onchange=async()=>{
+    const selected=picker.value;
+    picker.disabled=true;
+    try{await select(selected);}catch(e){status.textContent=e.message;}finally{restore();}
+  };
+  files.onchange=async()=>{
+    const items=[...files.files];
+    if(!items.length)return;
+    files.value='';
+    try{
+      if(!await confirmEdit())return;
+      const count=await library('count');
+      if(count+items.length>12)throw Error('Room for '+(12-count)+' more images.');
+      picker.disabled=true;
+      for(const [i,file] of items.entries()){
+        status.textContent='Saving '+(i+1)+' of '+items.length+'…';
+        if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>16000000)
+          throw Error('Choose JPEG, PNG or WebP files up to 16 MB.');
+        const img=await createImageBitmap(file);
+        const canvas=document.createElement('canvas');
+        const scale=Math.min(1,2560/Math.max(img.width,img.height));
+        canvas.width=Math.max(1,Math.round(img.width*scale));
+        canvas.height=Math.max(1,Math.round(img.height*scale));
+        canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+        img.close();
+        let data=canvas.toDataURL('image/jpeg',.86);
+        if(data.length>4000000)data=canvas.toDataURL('image/jpeg',.65);
+        if(!data.startsWith('data:image/jpeg,')&&!data.startsWith('data:image/jpeg;base64,'))throw Error('Cannot read image.');
+        await library('add',data.split(',')[1]);
+      }
+      await loadPhoto(true,'personal');
+    }catch(e){status.textContent=e.message;}finally{restore();}
+  };
+  restore();
 }

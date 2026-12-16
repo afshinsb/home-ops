@@ -4,6 +4,8 @@ from http.cookies import SimpleCookie, CookieError
 import sys
 from src.access import Access, Denied, shareable
 from src.integrations import Integrations
+from src.discovery import inventory
+from src.studio import studio
 from src.vault import VaultError
 from src.hosts import Hosts
 import os
@@ -20,7 +22,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
-VERSION = "1.6.1"
+VERSION = "1.6.2"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -172,32 +174,6 @@ def weather(query):
         weather_slots.release()
 
 
-def studio(previous):
-    """Small, offline backgrounds drawn from curves and a local palette."""
-    palettes = [
-        ('11172c', '536d95', 'ffc886', '373d63', '222e48', '101a31'),
-        ('183b44', '639493', 'ffdb99', '407572', '205454', '102b38'),
-        ('342453', '9578ac', 'ffae91', '694c81', '392d60', '191936'),
-    ]
-    idx = (int(previous)+1) % len(palettes) if re.fullmatch('[0-9]{1,6}', previous or '') else 0
-    sky, mid, light, far, near, floor = palettes[idx]
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
-    <defs>
-      <radialGradient id="sky" cx=".75" cy=".48" r=".76">
-        <stop stop-color="#{light}"/><stop offset=".44" stop-color="#{mid}"/><stop offset="1" stop-color="#{sky}"/>
-      </radialGradient>
-      <linearGradient id="dune" x2="0" y2="1"><stop stop-color="#{far}"/><stop offset="1" stop-color="#{floor}"/></linearGradient>
-    </defs>
-    <rect width="1920" height="1080" fill="url(#sky)"/>
-    <circle cx="1430" cy="410" r="78" fill="#fff0cd" opacity=".91"/>
-    <path fill="#{far}" opacity=".68" d="M0 550Q400 240 860 490T1920 380V1080H0Z"/>
-    <path fill="url(#dune)" d="M0 430C620 350 870 990 1920 455V1080H0Z"/>
-    <path fill="#{near}" d="M0 810C490 970 1150 430 1920 640V1080H0Z"/>
-    <path fill="#{floor}" d="M0 620Q754 1150 1920 723V1080H0Z"/>
-    </svg>"""
-    return str(idx), svg.encode()
-
-
 def read_file(path):
     with path.open('rb') as file:
         raw = file.read(1_048_577)
@@ -269,14 +245,10 @@ def serve(args):
     access = Access(args.access_dir) if not args.demo or args.profile_dir else None
     profile = None
     if args.profile_dir:
-        def provider(previous, preferred):
-            if args.photos:
-                return random_photo(previous, preferred)
-            if re.fullmatch('[0-2]', preferred or ''):
-                previous = str((int(preferred)-1) % 3)
-            return studio(previous)
         namespace = ('demo' if args.demo else 'local') + ('-photos' if args.photos else '-studio')
-        profile = Profile(args.profile_dir / namespace, provider)
+        profile = Profile(args.profile_dir / namespace, random_photo)
+        profile.studio = studio
+        profile.default_source = 'online' if args.photos else 'studio'
     checks = HealthChecks('' if args.demo else os.getenv('HOME_OPS_HEALTH_URLS', ''))
     options = dict(setup=args.setup, healthUrls=list(checks.urls), updates=args.updates, shared=bool(profile), version=VERSION, demo=args.demo, weather=args.weather, photos=args.photos)
     src = ROOT/'src'
@@ -291,9 +263,10 @@ def serve(args):
     except (ValueError, KeyError, TypeError, RecursionError):
         raise SystemExit('Check the server integration configuration against docs/integrations.md') from None
     options['workspace'] = bool(profile and not args.demo)
+    options['weather'] = args.weather or options['workspace']
     hosts = Hosts(profile.file.parent/'agents.json', config['hosts']) if options['workspace'] else None
     auth_js = 'const accessStyles=' + json.dumps((src/'access.css').read_text(encoding='utf-8')) + ';\n' + (src/'access.js').read_text(encoding='utf-8')
-    scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps('\n'.join((src/name).read_text(encoding='utf-8') for name in ('styles.css','workspace.css')))+';', auth_js]
+    scripts = [f"const options={json.dumps(options)};", 'const styles='+json.dumps('\n'.join((src/name).read_text(encoding='utf-8') for name in ('styles.css','workspace.css','setup.css')))+';', auth_js]
     scripts += [(src/name).read_text(encoding='utf-8') for name in ('registry.js','telemetry.js','sync.js','weather.js','editor.js','setup.js','hosts.js','workspace.js','dashboard.js')]
     bundle = ("(async () => {\n'use strict';\n"+'\n'.join(scripts)+'\n})();').encode()
     entry = ("(() => {\n'use strict';\n" + auth_js +
@@ -361,7 +334,7 @@ def serve(args):
                     'Cookie' in self.headers or not auth.startswith('Bearer ')):
                 return self.send_error(403)
             try:
-                if not hosts.submit(auth[7:], read_change(self, 2048)):
+                if not hosts.submit(auth[7:], read_change(self, 49152)):
                     return self.send_error(401)
                 return self.send_json({'ok': True})
             except (TypeError, ValueError, RecursionError, OSError):
@@ -416,9 +389,17 @@ def serve(args):
                     if result is None:
                         return self.send_error(409)
                     return self.send_json(result)
+                if options['workspace'] and self.path == '/api/wallpapers' and kind=='wallpapers':
+                    change=read_change(self,4100000)
+                    if not access.can_edit(self.session()):
+                        return self.send_error(428)
+                    return self.send_json(profile.library(change))
                 if self.path == '/api/background' and kind == 'photo':
-                    key, body = profile.background(*photo_request(self))
-                    return self.reply(body, 'image/jpeg' if args.photos else 'image/svg+xml', key)
+                    params = photo_request(self)
+                    if params[-1] and not options['workspace']:
+                        return self.send_error(403)
+                    key, body = profile.background(*params)
+                    return self.reply(body, 'image/svg+xml' if body.startswith(b'<svg') else 'image/jpeg', key)
             except Denied as error:
                 return self.send_error(error.status)
             except (TypeError, ValueError, KeyError, RecursionError):
@@ -455,6 +436,10 @@ def serve(args):
                 return self.reply(bundle, 'text/javascript; charset=utf-8')
             if hosts and path == '/api/hosts' and self.headers.get('X-Home-Ops') == 'hosts':
                 return self.send_json(hosts.catalog())
+            if hosts and path == '/api/discovery' and self.headers.get('X-Home-Ops')=='discovery':
+                report=inventory(folder/'discovery.json')
+                report['apps'].extend(hosts.suggestions())
+                return self.send_json(report)
             if hosts and path == '/agent.py':
                 return self.reply((ROOT/'collect.py').read_bytes(), 'application/octet-stream')
             if options['workspace'] and path == '/api/connections' and self.headers.get('X-Home-Ops') == 'connections':
@@ -478,7 +463,7 @@ def serve(args):
                 return self.send_json(release_status())
             if profile and path == '/api/profile' and kind == 'profile':
                 return self.send_json(dict(profile.read(), migrate=not args.setup))
-            if path == '/api/weather' and kind == 'weather' and args.weather:
+            if path == '/api/weather' and kind == 'weather' and options['weather']:
                 try:
                     data = weather(query)
                 except (OSError, HTTPException, KeyError, TypeError, ValueError):

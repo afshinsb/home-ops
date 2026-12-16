@@ -1330,13 +1330,6 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops[data-photo] .ho-credit svg{filter:drop-shadow(0 1px 2px #0009)}
 #home-ops .ho-credit a:is(:hover,:focus-visible){opacity:1;text-decoration:underline;text-underline-offset:3px}
 
-#home-ops #ho-setup{
-  width:min(296px,calc(100% - 24px));max-height:calc(80dvh - 20px);padding:0;
-  border-radius:22px;border:1px solid var(--rim);color:var(--text);
-  background:linear-gradient(155deg,#ffffff0d,transparent 55%),var(--tint);
-  backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost);box-shadow:0 20px 55px -15px var(--lift)
-}
-#home-ops #ho-setup::backdrop{background:#12151d42;backdrop-filter:blur(5px)}
 #home-ops .about-body{position:relative;text-align:center;padding:24px 16px 0}
 #home-ops .about-mark{
   display:grid;place-items:center;width:50px;height:50px;margin:0 auto 11px;border-radius:15px;
@@ -1347,25 +1340,7 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops #prefs-about p{margin:0;font-size:12px}
 #home-ops #prefs-about a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
 
-#home-ops #ho-setup{width:min(428px,calc(100% - 24px));max-height:94dvh}
-#home-ops #ho-setup form{max-height:none;overflow:visible;grid-template-columns:minmax(0,1fr);padding:clamp(16px,5vw,28px);gap:14px}
-#home-ops #ho-setup .setup-brand{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.12em;font-weight:700}
-#home-ops #ho-setup .about-mark{width:34px;height:34px;border-radius:10px;margin:0}
-#home-ops #ho-setup svg{width:19px;height:19px}
-#home-ops #ho-setup .setup-brand small{margin-left:auto;font-variant-numeric:tabular-nums}
-#home-ops #ho-setup h2{font-size:24px;letter-spacing:-.035em;margin:5px 0 0}
-#home-ops #ho-setup section:not([hidden]){display:grid;gap:14px;min-width:0}
-#home-ops #ho-setup section[hidden]{display:none}
-#home-ops #ho-setup :is(p,small){color:var(--muted);font-size:12px;line-height:1.5;margin:0;overflow-wrap:anywhere}
-#home-ops #ho-setup fieldset{display:flex;gap:6px}
-#home-ops #ho-setup legend,#home-ops #ho-setup section>label{font-size:12px;font-weight:550;display:grid;gap:6px;min-width:0}
-#home-ops #ho-setup fieldset label{position:relative;flex:1;display:grid;justify-items:center;gap:6px;cursor:pointer;border:1px solid var(--edge);border-radius:12px;padding:12px 0;font-size:11px}
-#home-ops #ho-setup fieldset input{position:absolute;opacity:0}
-#home-ops #ho-setup fieldset label:has(:checked){color:var(--aqua);background:color-mix(in srgb,var(--aqua) 9%,transparent);border-color:var(--aqua)}
-#home-ops #ho-setup fieldset label:has(:focus-visible){outline:2px solid var(--aqua)}
-#home-ops #ho-setup .layout-actions{margin:6px 0 0;justify-content:flex-end}
 #home-ops #setup-back{margin-right:auto}
-#home-ops #ho-setup [role=alert]:empty{display:none}
 @media(max-width:600px){
 }
 #home-ops #prefs-about .about-body{max-width:320px;margin:auto}
@@ -1700,12 +1675,6 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
   #home-ops .summary-wrap .summary{grid-template-columns:repeat(auto-fit,minmax(min(137px,100%),1fr))}
   #home-ops .panel-row{grid-template-columns:minmax(0,1fr) 60px 26px 26px;gap:2px}
 }
-#home-ops #ho-setup .setup-paths button{display:flex;align-items:center;text-align:left;gap:14px;border-radius:15px;padding:16px;border:1px solid var(--edge);color:var(--text);background:var(--hover)}
-#home-ops #ho-setup .setup-paths button:is(:hover,:focus-visible){border-color:var(--aqua)}
-#home-ops #ho-setup .setup-paths svg{color:var(--aqua);flex:none;width:23px;height:23px}
-#home-ops #ho-setup .setup-paths span{display:grid;gap:3px;font-size:14px}
-#home-ops #ho-setup .setup-paths b{margin-left:auto;color:var(--muted);font-size:19px}
-#home-ops #ho-setup #setup-previous{margin-right:auto;background:var(--hover);color:var(--text)}
 #home-ops .ws-open,#home-ops #ho-dialog .panel-row button,#home-ops #panel-reset{border:0;background:transparent;cursor:pointer;color:var(--muted)}
 #home-ops #ho-dialog .panel-row button{background:var(--layer);color:var(--text)}
 #home-ops #ho-dialog .panel-row button:hover,#home-ops #panel-reset:hover{color:var(--aqua);background:var(--hover)}
@@ -1718,20 +1687,3 @@ html.ho-mounted[data-ops-theme=paper],html.ho-mounted[data-ops-theme=paper] body
 #home-ops .modular .node-id i{flex:none}
 #home-ops .ho-main .system-lower.modular>section[data-size=half]{flex-grow:0}
 @media(max-width:750px){#home-ops .ho-main .system-lower.modular>section[data-size=half]{flex-basis:100%}}
-
-html:has(#ho-setup[open]){overflow:hidden}
-#home-ops #ho-setup{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
-#home-ops #ho-setup::-webkit-scrollbar{display:none}
-#home-ops #ho-setup :is(label,input,select){box-sizing:border-box;min-width:0;margin:0}
-#home-ops #ho-setup .layout-actions{flex-wrap:nowrap}
-#home-ops #ho-setup[data-compact] :is(form,section:not([hidden])){gap:8px}
-#home-ops #ho-setup[data-compact] form{padding:14px}
-#home-ops #ho-setup[data-compact] .setup-brand{display:none}
-#home-ops #ho-setup[data-compact] h2{font-size:18px;margin:0}
-#home-ops #ho-setup[data-short] :is(h2,section>p,section>small){display:none}
-#home-ops #ho-setup[data-short] section>label{grid-template-columns:26% minmax(0,1fr);align-items:center}
-#home-ops #ho-setup[data-short] fieldset label{padding:5px 0}
-@media(max-width:370px){
- #home-ops #ho-setup .layout-actions button{padding-inline:7px}
- #home-ops #ho-setup fieldset label{font-size:10px}
-}

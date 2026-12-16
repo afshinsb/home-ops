@@ -133,7 +133,107 @@ def send(url, token, sample):
         conn.close()
 
 
-def report(server, token_file, once):
+# Opt-in discovery uses operator-owned inventory only, never a network probe.
+WEB_SERVICES = {
+    'jellyfin': ('Jellyfin',8096), 'plexmediaserver': ('Plex',32400),
+    'sonarr': ('Sonarr',8989), 'radarr': ('Radarr',7878), 'prowlarr': ('Prowlarr',9696),
+    'lidarr': ('Lidarr',8686), 'readarr': ('Readarr',8787), 'grafanaserver': ('Grafana',3000),
+    'prometheus': ('Prometheus',9090), 'homeassistant': ('Home Assistant',8123),
+    'embyserver': ('Emby',8096), 'syncthing': ('Syncthing',8384),
+    'adguardhome': ('AdGuard Home',3000), 'bazarr': ('Bazarr',6767),
+    'qbittorrentnox': ('qBittorrent',8080), 'seerr': ('Seerr',5055),
+    'nginx': ('Nginx',80), 'apache2': ('Apache',80), 'httpd': ('Apache',80),
+    'w3svc': ('IIS',80), 'gitea': ('Gitea',3000), 'caddy': ('Caddy',443)
+}
+WEB_PORTS = {p for _,p in WEB_SERVICES.values()} | {443,8081,8000,8088,9000,9443,8443,
+    2283,5000,8089,8888,8082,3001,9091,9093,9001,19999,8083,8112,61208,3002,8920}
+
+
+def service_names():
+    import sys
+    if sys.platform == 'win32':
+        import psutil
+        for service in psutil.win_service_iter():
+            try:
+                if service.status()=='running':
+                    yield service.name()
+            except psutil.Error:
+                continue
+    elif sys.platform.startswith('linux'):
+        import subprocess
+        listing=subprocess.check_output(['systemctl','list-units','--type=service','--state=running',
+                                         '--no-legend','--no-pager','--plain'],text=True,timeout=6)
+        for line in listing.splitlines():
+            if line.strip():
+                yield line.split()[0].split('@')[0].removesuffix('.service')
+
+
+def docker_rows():
+    import subprocess
+    # Do not collect environment variables, commands, mounts or unrelated labels.
+    fields = ['.Names','.Ports','(.Label "homeops.name")','(.Label "homeops.url")',
+              '(.Label "homeops.hide")','(.Label "homepage.href")','(.Label "homepage.name")']
+    template='['+','.join('{{json '+f+'}}' for f in fields)+']'
+    listing=subprocess.check_output(['docker','ps','--format',template],text=True,timeout=8)
+    return [json.loads(line) for line in listing.splitlines() if line]
+
+
+def find_apps(origin, kinds):
+    import re
+    from urllib.parse import urlsplit
+    host=urlsplit(origin)
+    if (host.scheme not in ('http','https') or not host.hostname or host.username is not None
+            or host.path not in ('','/') or host.port is not None or host.query or host.fragment):
+        raise ValueError('Use an HTTP(S) web origin without a port or path.')
+    apps={}
+    def add(name,href,kind):
+        if not href or not href.isascii() or not href.isprintable() or any(c in href for c in (' ', '?', '#', '\\')):
+            return
+        try:
+            url=urlsplit(href)
+            if url.scheme not in ('http','https') or not url.hostname or url.username is not None or url.port==0:
+                return
+        except ValueError:
+            return
+        if name.strip() and name.isprintable() and len(href)<=1024:
+            apps.setdefault(href,dict(name=name.strip()[:60],href=href,kind=kind))
+    def address(port,secure):
+        scheme='https' if secure else host.scheme
+        suffix='' if (scheme,port) in (('https',443),('http',80)) else ':'+str(port)
+        return scheme+'://'+host.netloc+suffix+'/'
+    if 'docker' in kinds:
+        for container,ports,title,link,hidden,legacy,legacy_title in docker_rows():
+            if hidden=='true':
+                continue
+            name=title or legacy_title or container
+            if link or legacy:
+                add(name,link or legacy,'docker')
+                continue
+            for mapping in ports.split(','):
+                match=re.fullmatch(r'(.+):(\d+)->(\d+)/tcp',mapping.strip())
+                if not match:
+                    continue
+                bind,public,private=match.groups()
+                if bind not in ('0.0.0.0','[::]','::',host.hostname) or int(private) not in WEB_PORTS:
+                    continue
+                add(name,address(int(public),int(private) in (443,8443,9443,8920)),'docker')
+    if 'system' in kinds:
+        for name in service_names():
+            service=WEB_SERVICES.get(re.sub('[^a-z0-9]','',name.lower()))
+            if service:
+                title,port=service
+                add(title,address(port,port==443),'service')
+    return sorted(apps.values(),key=lambda a:a['name'].casefold())[:96]
+
+
+def publish_list(path, apps):
+    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent,delete=False) as out:
+        out.write(json.dumps(apps).encode())
+    Path(out.name).replace(path)
+
+
+def report(server, token_file, once, origin=None, kinds=()):
     import getpass
     import re
     import sys
@@ -144,7 +244,18 @@ def report(server, token_file, once):
         raise SystemExit('Invalid host key format.')
     connected = None
     delay = 0
+    next_check, suggestions = 0, []
     for sample in samples(2 if once else 10):
+        if kinds and time.monotonic() >= next_check:
+            import subprocess
+            try:
+                suggestions = find_apps(origin, kinds)[:32]
+            except (OSError, subprocess.SubprocessError, ValueError):
+                suggestions = []
+                print('Discovery unavailable. Check access to the selected inventory.',file=sys.stderr)
+            next_check = time.monotonic()+120
+        if kinds:
+            sample['suggestions'] = suggestions
         try:
             send(url, token, sample)
         except (HTTPException, OSError, ValueError):
@@ -169,10 +280,19 @@ if __name__ == '__main__':
     parser.add_argument('--once', action='store_true', help='Take a single sample and exit')
     parser.add_argument('--server', help='Report to the dashboard instead of writing a local file')
     parser.add_argument('--token-file', type=Path, help='Private file containing the host key')
+    parser.add_argument('--discover',choices=['system','docker'],action='append',default=[])
+    parser.add_argument('--web-origin',help='HTTP(S) address used in suggested links without a port')
+    parser.add_argument('--inventory',type=Path,help='Write an atomic suggestion list and exit')
     args = parser.parse_args()
+    if args.discover and (not args.web_origin or not (args.server or args.inventory)):
+        parser.error('Discovery requires --web-origin and --server or --inventory')
+    if args.inventory and (args.server or not args.discover):
+        parser.error('Use --inventory with --discover only')
     try:
-        if args.server:
-            report(args.server, args.token_file, args.once)
+        if args.inventory:
+            publish_list(args.inventory, find_apps(args.web_origin,args.discover))
+        elif args.server:
+            report(args.server, args.token_file, args.once, args.web_origin, args.discover)
         elif args.token_file:
             parser.error('--token-file requires --server')
         else:

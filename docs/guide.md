@@ -155,16 +155,32 @@ Inputs are JSON objects up to 1 MiB each. Only `collectedAt` is required for a l
 
 For app and host status, distinguish `running` (process observed), `reachable` (responded), and `healthy` (passed a health check). Other states include `degraded`, `down`, `offline`, `missing` and `unknown`. Missing data stays unavailable. The built-in Linux collector reports **running**. It performs no service, disk health or backup verification.
 
+## Automatic discovery
+
+Open **Workspace → Services** or **Discover my services** in the wizard. Check addresses before adding shortcuts. A guessed port or scheme can be wrong. Discovery never grants guest access or tests links. Configured health URLs, supported Docker connections and running Proxmox guests can also supply suggestions.
+
+For host discovery, run the following on the machine with the services. Replace the origin with its browser-accessible address, without a port. Omit either discovery flag to limit sources.
+
+```sh
+python3 collect.py --discover docker --discover system --web-origin http://server.example.org --inventory local/discovery.json
+```
+
+Schedule this every two minutes with a host timer. The server ignores files older than five minutes. Native installs read local/discovery.json. For Compose, use a dedicated output directory containing only discovery.json, readable by container UID 10001. Bind that directory read-only at /app/local. Keep Docker access on the host. Never mount the Docker socket in the dashboard. For remote machines use the same discovery flags and origin with the reporting agent instead of --inventory.
+
+Docker suggestions use published web ports or explicit homeops.url and homeops.name labels. The homepage.href and homepage.name labels also work. Set homeops.hide=true to exclude a container. Use only non-sensitive URLs without credentials, query strings or fragments. System discovery matches known running services on Linux with systemd or Windows with psutil. No network scan is performed. The host inventory is limited to 96 entries, a reporting agent to 32.
+
 ## Optional providers
 
-The default wallpapers are generated locally. Use the following flags individually or together to permit outbound requests.
+Shared setup uses local Studio artwork by default. Select **Settings → Wallpaper** for online photos or up to 12 personal images. The browser converts uploads to JPEG. Uploaded images are outside the JSON export. Keep a separate copy. **Settings → Dashboard → Weather** manages the header and cities. No location is guessed.
+
+For classic browser-only mode use these flags individually or together.
 
 ```sh
 python3 server.py --weather --photos
 ```
 
 - **Weather** enables city search and forecasts for up to five locations. Open-Meteo receives search terms and coordinates through the server.
-- **Photos** fetches random wallpapers through Lorem Picsum and its image CDN. Remote providers see the server's outbound IP. Switch back to local artwork by restarting without this flag.
+- **Photos** fetches random wallpapers through Lorem Picsum and its image CDN. Remote providers see the server's outbound IP. In shared setup, choose Studio to switch back without changing profile directories.
 
 ## About and updates
 
@@ -211,7 +227,7 @@ Inside Docker the server listens on all container interfaces. Compose publishes 
 
 ### Verify the download
 
-Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.6.1.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
+Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.6.2.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
 
 ## Guided Docker maintenance
 

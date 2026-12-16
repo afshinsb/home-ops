@@ -81,11 +81,23 @@ function hostManager(panel, run, say) {
       <a class="host-download" download="agent.py" href="/agent.py">Download agent.py ${icon('down',15)}</a>
       <strong>2. Run it on that computer</strong>
       <p>On the dashboard machine, run this in the download folder. Paste the key when prompted. On Windows use py -3 instead of python3.</p>
+      <label class="ws-inline"><input type="checkbox" id="discover-system">Suggest system services (Linux or Windows)</label>
+      <label class="ws-inline"><input type="checkbox" id="discover-docker">Suggest Docker apps</label>
+      <label id="origin-row" hidden>Web origin for links<input type="url" id="agent-origin" placeholder="http://server.local"></label>
       <code class="agent-command"></code>
       <details><summary>Monitoring another machine?</summary>
       <p>Loopback refers to the computer running the agent. Forward the dashboard port over SSH or use a trusted HTTPS proxy for the agent endpoint. Replace the address above with the forwarded or HTTPS origin.</p></details>
       <button class="ws-primary" id="host-done">I saved the key</button>`;
-    panel.querySelector('code').textContent='python3 agent.py --server '+location.origin;
+    function command(){
+      const kinds=['system','docker'].filter(k=>panel.querySelector('#discover-'+k).checked);
+      panel.querySelector('#origin-row').hidden=!kinds.length;
+      const base=panel.querySelector('#agent-origin').value.trim();
+      const safe=/^https?:\/\/[a-zA-Z0-9.-]+\/?$/.test(base);
+      panel.querySelector('code').textContent=kinds.length&&!safe?'Enter the address you use to reach this machine.':
+        'python3 agent.py --server '+location.origin+(kinds.length?' --web-origin '+base+kinds.map(k=>' --discover '+k).join(''):'');
+    }
+    for(const field of panel.querySelectorAll('#discover-system,#discover-docker,#agent-origin'))field.oninput=command;
+    command();
     const input=panel.querySelector('input');
     input.value=result.token;
     panel.querySelector('#host-copy').onclick=async()=>{

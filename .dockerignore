@@ -6,6 +6,7 @@
 !src/health.py
 !src/access.py
 !src/integrations.py
+!src/setup.css
 !src/styles.css
 !src/access.css
 !src/workspace.css
@@ -14,6 +15,8 @@
 !examples/telemetry.json
 !LICENSE
 
+!src/studio.py
+!src/discovery.py
 !src/vault.py
 !src/hosts.py
 !collect.py

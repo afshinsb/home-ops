@@ -1,4 +1,4 @@
-"""Registered agents push numeric samples only. No shell or host polling."""
+"""Registered agents push metrics and optional shortcut suggestions. No shell or host polling."""
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -8,6 +8,7 @@ import secrets
 from threading import Lock
 from time import monotonic
 
+from src.discovery import reviewed
 from src.profile_store import replace_file, require
 
 LIMIT = 64
@@ -93,13 +94,21 @@ class Hosts:
         with self.lock:
             if key not in self.rows or not hmac.compare_digest(self.rows[key]['digest'], digest(token)):
                 return False
-            require(isinstance(sample, dict) and set(sample) == METRICS)
+            require(isinstance(sample, dict))
+            sample = sample.copy()
+            suggestions = reviewed(sample.pop('suggestions', []),32)
+            require(set(sample) == METRICS)
             for field, value in sample.items():
                 require(type(value) in (int, float) and 0 <= value <=
                         (100 if field in ('cpu', 'ram', 'disk') else 10**15))
             now = datetime.now(timezone.utc).isoformat()
-            self.samples[key] = (monotonic(), now, sample.copy())
+            self.samples[key] = (monotonic(), now, sample, suggestions)
             return True
+
+    def suggestions(self):
+        with self.lock:
+            return [app for key,(stamp,_,_,apps) in self.samples.items()
+                    if key in self.rows and monotonic()-stamp<=STALE for app in apps][:128]
 
     def merge(self, data):
         with self.lock:
@@ -109,7 +118,7 @@ class Hosts:
                 if key not in self.samples:
                     hosts[key] = dict(status='unknown', availability='Waiting for agent')
                     continue
-                stamp, at, sample = self.samples[key]
+                stamp, at, sample, suggestions = self.samples[key]
                 if monotonic() - stamp > STALE:
                     hosts[key] = dict(status='offline', availability='Signal lost', lastSeen=at)
                 else:

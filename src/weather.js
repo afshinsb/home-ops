@@ -64,6 +64,10 @@ const weatherUI = (() => {
     finally{entry.busy=false;render();}
   }
   function refresh(){
+    const header=document.getElementById('wx-header');
+    if(!header)return;
+    header.hidden=!options.weather||!state.showWeather;
+    if(header.hidden)return;
     if(!places.length){document.getElementById('wx-header').innerHTML=icon('globe',18);return;}
     if(document.hidden)return;
     const expanded=state.modal==='weather';

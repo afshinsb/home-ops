@@ -168,12 +168,13 @@ function showWorkspace(initial=0) {
     json:['Custom JSON','Optional bearer token. Use the full endpoint URL.']
   };
   const connectionHeaders={'X-Home-Ops':'connections','Content-Type':'application/json'};
-  let catalog;
+  let catalog, inventory={apps:[]};
   async function loadServices() {
     const res=await fetch('/api/connections',{headers:connectionHeaders});
     if(!res.ok)throw Error('Unable to load services. Sign in again.');
     catalog=await res.json();
     await refresh();
+    inventory=await discoveredApps();
     services();
   }
   async function changeConnection(payload) {
@@ -305,7 +306,7 @@ function showWorkspace(initial=0) {
   function services() {
     const seen=new Set(state.apps.map(a=>safeUrl(a.href)));
     const apps=[];
-    for (const source of sources()) {
+    for (const source of [inventory]) {
       for (const app of source.apps) {
         const link=safeUrl(app.href);
         if (link && !seen.has(link)) {apps.push(app);seen.add(link);}
@@ -319,13 +320,15 @@ function showWorkspace(initial=0) {
           ${chip(escapeHTML(status),status==='reachable'?'good':'muted')}
           ${s.fixed?'<small>Server</small>':`<button data-edit-service="${i}">Edit</button>`}</div>`;
       }).join('')||'<p>No services yet. Add a service to see its metrics on the overview.</p>'}
-      <h3>Discovered apps</h3><p>Review each link. Suggested ports can use a different protocol.</p>
-      ${apps.map((a,k)=>`<label class="ws-inline ws-row"><input type="checkbox" data-import="${k}">
-        <span>${escapeHTML(a.name)}<small>${escapeHTML(a.href)}</small></span></label>`).join('')||'<p>No new links.</p>'}
-      ${apps.length?`<label>Add to<select id="ws-group">${appEditor.groups.map(([key,name])=>
-        `<option value="${escapeHTML(key)}" ${key==='tools'?'selected':''}>${escapeHTML(name)}</option>`).join('')}</select></label>
+      <div class="ws-actions"><h3>Discovered apps</h3><button id="ws-refresh">Refresh</button></div>
+      <p>${escapeHTML(inventory.message||'Review addresses before importing.')}</p>
+      ${apps.length?'<label class="ws-inline"><input id="ws-all" type="checkbox">Select all</label>':''}
+      ${apps.length?`<label>Add to<select id="ws-group"><option value="">Suggested categories</option>${appEditor.groups.map(([key,name])=>
+        `<option value="${escapeHTML(key)}" >${escapeHTML(name)}</option>`).join('')}</select></label>
         <button id="ws-import" class="ws-primary" disabled>Add selected</button>`:''}
-      <button id="ws-refresh">Refresh list</button>`;
+      ${apps.map((a,k)=>`<label class="ws-inline ws-row"><input type="checkbox" data-import="${k}">
+        <span>${escapeHTML(a.name)}<small>${escapeHTML(a.kind)} · ${escapeHTML(a.href)}</small></span></label>`).join('')||'<p>No new links.</p>'}
+      `;
     panel.scrollTop=0;
     panel.querySelector('#ws-add-service').disabled=catalog.items.length>=24;
     panel.querySelector('#ws-add-service').onclick=()=>connectionForm();
@@ -334,7 +337,14 @@ function showWorkspace(initial=0) {
     const selected=()=>[...panel.querySelectorAll('[data-import]:checked')].map(el=>apps[Number(el.dataset.import)]);
     const add=panel.querySelector('#ws-import');
     if(!add)return;
+    const all=panel.querySelector('#ws-all');
+    all.onchange=()=>{
+      panel.querySelectorAll('[data-import]').forEach(box=>box.checked=all.checked);
+      panel.querySelector('[data-import]').onchange();
+    };
     panel.querySelectorAll('[data-import]').forEach(box=>box.onchange=()=>{
+      all.checked=selected().length===apps.length;
+      all.indeterminate=selected().length>0&&!all.checked;
       const count=selected().length;
       add.disabled=!count;
       add.textContent=count?'Add selected ('+count+')':'Add selected';
@@ -342,18 +352,18 @@ function showWorkspace(initial=0) {
     add.onclick=()=>run(async()=>{
       if (!await confirmEdit())return say('Changes cancelled.');
       const draft=structuredClone(profile.launcher?.value || appEditor.defaults());
-      const target=draft.groups.find(g=>g.id===panel.querySelector('#ws-group').value);
-      if(!target)throw Error('Choose a category.');
+      const chosen=panel.querySelector('#ws-group').value;
       for(const app of selected()){
         const id=appEditor.uid();
-        draft.edits[id]={custom:true,name:app.name,href:app.href,icon:autoIcon(app.name+' '+app.kind,app.href),description:''};
+        draft.edits[id]={custom:true,name:app.name,href:app.href,icon:autoIcon(app.name,app.href),description:''};
+        const target=draft.groups.find(g=>g.id===(chosen||suggestGroup(app)))||draft.groups[0];
         target.items.push(id);
       }
       await writeSection('launcher',draft);
       appEditor.restore(draft);
       paint();
       services();
-      say('Added to '+target.name+'.');
+      say('Apps added.');
     });
   }
   function backup() {
@@ -453,4 +463,31 @@ function enableReorder(list,say){
       target?.classList.remove('ws-before','ws-after');
     };
   };
+}
+
+function suggestGroup(app){
+  return ({film:'media',down:'media',drive:'storage',archive:'storage',server:'admin',
+    boxes:'admin',shield:'admin',activity:'admin'})[autoIcon(app.name,app.href)]||'tools';
+}
+async function discoveredApps(){
+  const seen=new Set(state.apps.map(a=>safeUrl(a.href)));
+  const apps=[];
+  let message='';
+  const add=app=>{
+    const url=/^https?:\/\//i.test(app.href)&&safeUrl(app.href);
+    if(url&&!seen.has(url)&&apps.length<150){
+      seen.add(url);apps.push({...app,href:url});
+    }
+  };
+  for(const source of sources())for(const app of source.apps||[])add(app);
+  for(const url of options.healthUrls||[])add({name:new URL(url).hostname,href:url,kind:'Health check'});
+  try{
+    const res=await fetch('/api/discovery',{headers:{'X-Home-Ops':'discovery'},signal:AbortSignal.timeout(5000)});
+    if(!res.ok)throw Error();
+    const data=await res.json();
+    for(const app of data.apps)add(app);
+    if(['invalid','stale'].includes(data.status))message='Host inventory needs a refresh.';
+    if(!apps.length&&!message)message=data.status==='absent'?'Connect Docker or enable discovery on a host agent.':'No new apps found.';
+  }catch{message='Host inventory unavailable. Try again.';}
+  return {apps,message};
 }

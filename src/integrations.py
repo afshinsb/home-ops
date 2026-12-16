@@ -187,6 +187,18 @@ def discover(source, rows):
     apps = []
     if source.get('link'):
         apps.append(dict(name=source['name'], href=source['link'], kind=source['type']))
+    if source['type']=='proxmox':
+        base = (source.get('link') or source['url']).rstrip('/')
+        for row in rows.get('data',[]):
+            if row.get('type') not in ('qemu','lxc') or row.get('status')!='running':
+                continue
+            vmid = str(row.get('vmid',''))
+            if not re.fullmatch('[0-9]{1,9}',vmid):
+                continue
+            title = str(row.get('name') or row['type'].upper()+' '+vmid)[:60]
+            apps.append(dict(name=title,href=base+'/#v1:0:='+row['type']+'%2F'+vmid,kind='proxmox'))
+            if len(apps)>=32:
+                break
     if source['type']=='docker':
         seen = {a['href'] for a in apps}
         for row in rows:

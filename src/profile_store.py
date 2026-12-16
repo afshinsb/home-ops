@@ -25,7 +25,7 @@ def app_id(value):
 def validate(section, data):
     require(isinstance(data, dict))
     if section == 'preferences':
-        require(data.keys() <= set(('manualTransparency windowTransparency windowPhoto surface photoMode '
+        require(data.keys() <= set(('showWeather manualTransparency windowTransparency windowPhoto surface photoMode '
                 'monochrome strength blur theme typeface accentFamily shape iconSize spacingX spacingY '
                 'contentWidth dots start launcher labels hidden panelOrder panelWidths newTabs spacing density accent accentByTheme showUp').split()))
         for key, value in data.items():
@@ -119,6 +119,8 @@ class Profile:
         self.file = directory / 'profile.json'
         self.image = directory / 'wallpaper.bin'
         self.provider = provider
+        self.studio = None
+        self.default_source = "online"
         self.lock = Lock()
         self.photo_lock = Lock()
         self.data = json.loads(self.file.read_bytes()) if self.file.exists() else {}
@@ -167,16 +169,57 @@ class Profile:
             self.data = updated
             return entry
 
-    def background(self, mode, day, preferred=None):
-        require(mode in ('fixed','daily','shuffle') and re.fullmatch('[0-9]{1,6}', day))
+    def library(self, change):
+        import base64
+        require(isinstance(change,dict))
+        directory = self.file.parent/'wallpapers'
         with self.photo_lock:
-            if self.photo and (mode == 'fixed' or (mode == 'daily' and self.photo['day'] == day)):
-                return self.photo['id'], self.image.read_bytes().split(b'\n', 1)[1]
-            photo_id, body = self.provider(self.photo.get('id'), preferred if not self.photo else None)
-            meta = dict(id=photo_id, day=day)
-            replace_file(self.image, json.dumps(meta).encode()+b'\n'+body)
-            self.photo = meta
-            return photo_id, body
+            directory.mkdir(mode=0o700,exist_ok=True)
+            files = sorted(directory.glob('*.jpg'))
+            if change.get('op')=='add':
+                require(len(files)<12)
+                raw = change['image']
+                require(isinstance(raw,str) and len(raw)<=4000000)
+                image = base64.b64decode(raw,validate=True)
+                require(image.startswith(b'\xff\xd8\xff') and image.endswith(b'\xff\xd9'))
+                name = secrets.token_hex(12)+'.jpg'
+                replace_file(directory/name,image)
+            elif change.get('op')=='clear':
+                for path in files:
+                    path.unlink()
+                if self.photo.get('source')=='personal':
+                    self.image.unlink(missing_ok=True)
+                    self.photo = {}
+            else:
+                require(change.get('op')=='count')
+            return dict(count=len(list(directory.glob('*.jpg'))))
+
+    def background(self, mode, day, preferred=None, source=''):
+        require(mode in ('fixed','daily','shuffle') and re.fullmatch('[0-9]{1,6}', day))
+        require(source in ('','online','studio','personal'))
+        with self.photo_lock:
+            current = self.photo.get('source',self.default_source)
+            source = source or current
+            if self.photo and source==current and (mode=='fixed' or (mode=='daily' and self.photo['day']==day)):
+                return self.photo['id'], self.image.read_bytes().split(b'\n',1)[1]
+            previous = self.photo.get('id') if source==current else None
+            if source=='personal':
+                files=sorted((self.file.parent/'wallpapers').glob('*.jpg'))
+                require(files)
+                choices=[f for f in files if f.name!=self.photo.get('file')] or files
+                selected=secrets.choice(choices)
+                photo_id=str(secrets.randbelow(800000)+100000)
+                body=selected.read_bytes()
+            elif source=='studio' and self.studio:
+                photo_id,body=self.studio(previous)
+            else:
+                photo_id,body=self.provider(previous,preferred if not self.photo else None)
+            meta=dict(id=photo_id,day=day,source=source)
+            if source=='personal':
+                meta['file']=selected.name
+            replace_file(self.image,json.dumps(meta).encode()+b'\n'+body)
+            self.photo=meta
+            return photo_id,body
 
 
 def read_change(handler, limit=128*1024):
@@ -197,4 +240,4 @@ def same_origin(handler):
 
 def photo_request(handler):
     return (handler.headers.get('X-Photo-Mode', ''), handler.headers.get('X-Photo-Day', ''),
-            handler.headers.get('X-Preferred-Photo', ''))
+            handler.headers.get('X-Preferred-Photo', ''), handler.headers.get('X-Wallpaper-Source', ''))

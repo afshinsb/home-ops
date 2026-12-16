@@ -38,6 +38,14 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(data['hosts'][record['id']]['cpu'],20.4)
         self.assertNotIn(record['token'],json.dumps(data))
 
+    def test_discovery_rotation(self):
+        record = self.update('add',name='Lab')
+        apps = [dict(name='Media',href='https://media.example.org/',kind='docker')]
+        self.assertTrue(self.store.submit(record['token'],dict(SAMPLE,suggestions=apps)))
+        self.assertEqual(self.store.suggestions(),apps)
+        self.update('rotate',id=record['id'])
+        self.assertEqual(self.store.suggestions(),[])
+
     def test_revoke_and_remove(self):
         record = self.update('add',name='Workshop')
         other = self.update('add',name='Garden')

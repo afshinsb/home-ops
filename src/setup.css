@@ -1,0 +1,61 @@
+#home-ops #ho-setup{padding:0;border-radius:22px}
+#home-ops #ho-setup{width:min(428px,calc(100% - 24px));max-height:94dvh}
+#home-ops #ho-setup form{max-height:none;overflow:visible;grid-template-columns:minmax(0,1fr);padding:clamp(16px,5vw,28px);gap:14px}
+#home-ops #ho-setup .setup-brand{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.12em;font-weight:700}
+#home-ops #ho-setup .about-mark{width:34px;height:34px;border-radius:10px;margin:0}
+#home-ops #ho-setup svg{width:19px;height:19px}
+#home-ops #ho-setup .setup-brand small{margin-left:auto;font-variant-numeric:tabular-nums}
+#home-ops #ho-setup h2{font-size:24px;letter-spacing:-.035em;margin:5px 0 0}
+#home-ops #ho-setup section:not([hidden]){display:grid;gap:14px;min-width:0}
+#home-ops #ho-setup section[hidden]{display:none}
+#home-ops #ho-setup :is(p,small){color:var(--muted);font-size:12px;line-height:1.5;margin:0;overflow-wrap:anywhere}
+#home-ops #ho-setup fieldset{display:flex;gap:6px}
+#home-ops #ho-setup legend,#home-ops #ho-setup section>label{font-size:12px;font-weight:550;display:grid;gap:6px;min-width:0}
+#home-ops #ho-setup fieldset label{position:relative;flex:1;display:grid;justify-items:center;gap:6px;cursor:pointer;border:1px solid var(--edge);border-radius:12px;padding:12px 0;font-size:11px}
+#home-ops #ho-setup fieldset input{position:absolute;opacity:0}
+#home-ops #ho-setup fieldset label:has(:checked){color:var(--aqua);background:color-mix(in srgb,var(--aqua) 9%,transparent);border-color:var(--aqua)}
+#home-ops #ho-setup fieldset label:has(:focus-visible){outline:2px solid var(--aqua)}
+#home-ops #ho-setup .layout-actions{margin:6px 0 0;justify-content:flex-end}
+#home-ops #ho-setup [role=alert]:empty{display:none}
+#home-ops #ho-setup .setup-paths button{display:flex;align-items:center;text-align:left;gap:14px;border-radius:15px;padding:16px;border:1px solid var(--edge);color:var(--text);background:var(--hover)}
+#home-ops #ho-setup .setup-paths button:is(:hover,:focus-visible){border-color:var(--aqua)}
+#home-ops #ho-setup .setup-paths svg{color:var(--aqua);flex:none;width:23px;height:23px}
+#home-ops #ho-setup .setup-paths span{display:grid;gap:3px;font-size:14px}
+#home-ops #ho-setup .setup-paths b{margin-left:auto;color:var(--muted);font-size:19px}
+#home-ops #ho-setup #setup-previous{margin-right:auto;background:var(--hover);color:var(--text)}
+html:has(#ho-setup[open]){overflow:hidden}
+#home-ops #ho-setup{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+#home-ops #ho-setup::-webkit-scrollbar{display:none}
+#home-ops #ho-setup :is(label,input,select){box-sizing:border-box;min-width:0;margin:0}
+#home-ops #ho-setup .layout-actions{flex-wrap:nowrap}
+#home-ops #ho-setup[data-compact] :is(form,section:not([hidden])){gap:8px}
+#home-ops #ho-setup[data-compact] form{padding:14px}
+#home-ops #ho-setup[data-compact] .setup-brand{display:none}
+#home-ops #ho-setup[data-compact] h2{font-size:18px;margin:0}
+#home-ops #ho-setup[data-short] :is(h2,section>p,section>small){display:none}
+#home-ops #ho-setup[data-short] section>label{grid-template-columns:26% minmax(0,1fr);align-items:center}
+#home-ops #ho-setup[data-short] fieldset label{padding:5px 0}
+@media(max-width:370px){
+ #home-ops #ho-setup .layout-actions button{padding-inline:7px}
+ #home-ops #ho-setup fieldset label{font-size:10px}
+}
+
+#home-ops #ho-setup #setup-later{margin:auto;padding:6px 14px;display:block;background:transparent;border:none;color:var(--aqua);font-size:13px}
+#home-ops #ho-setup #setup-later:hover{background:var(--well)}
+#home-ops #ho-dialog .extra-control{padding:8px 12px;border:none;background:var(--well);color:var(--aqua);font:inherit;border-radius:12px}
+#home-ops #ho-dialog .extra-control:disabled{opacity:.5}
+#home-ops #ho-dialog .extra-hint{font-size:12px;color:var(--muted);line-height:1.5}
+#home-ops #ho-dialog #wallpaper-picker{max-width:44%;width:auto;padding:7px 10px;background:#14161c88;color:white;border:1px solid #fff4;border-radius:16px;font:500 12px var(--font);cursor:pointer}
+#home-ops #ho-dialog #wallpaper-picker option{background:var(--card);color:var(--text)}
+#home-ops #ho-dialog .pref-frame nav button{min-height:32px;padding-block:4px}
+#home-ops #ho-dialog .pref-frame nav h3{margin-top:8px}
+#home-ops #ho-dialog .photo-caption{gap:4px}
+#home-ops #ho-dialog #photo-source{font-size:11px}
+#home-ops #ho-dialog .photo-caption button{padding:7px 10px}
+@media(max-width:700px){
+ #home-ops #ho-dialog .pref-frame nav button{min-height:39px}
+ #home-ops #ho-dialog .photo-caption{padding-inline:7px}
+}
+@media(max-height:695px){
+ #home-ops #ho-dialog .pref-frame nav button{min-height:28px;padding-block:2px}
+}

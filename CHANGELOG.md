@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.6.2
+
+- Discover shortcut suggestions from opt-in Docker and host inventories, connected services and configured health URLs. Review addresses and import multiple apps together.
+- Skip the setup wizard after pairing or reopen it from Settings → Launcher. Access discovery and backup import directly from setup.
+- Shuffle local artwork, online photos or a personal collection. Choose a wallpaper source in Settings → Wallpaper.
+- Find weather under Settings → Dashboard → Weather. Search for a city to start forecasts.
+
 ## v1.6.1
 
 - Set up the launcher from a URL or an available service. Preview themes and window transparency before saving.
