@@ -59,3 +59,20 @@ html:has(#ho-setup[open]){overflow:hidden}
 @media(max-height:695px){
  #home-ops #ho-dialog .pref-frame nav button{min-height:28px;padding-block:2px}
 }
+
+#home-ops #ho-dialog #prefs-apps .ho-setting{padding-block:8px;min-height:50px}
+#home-ops #ho-dialog #prefs-apps .launcher-weather{display:flex;align-items:center;gap:12px;padding:6px 4px;min-height:44px}
+#home-ops #ho-dialog #prefs-apps .launcher-weather label{flex:1;padding:0;background:none}
+#home-ops #ho-dialog #prefs-apps .launcher-weather button{font-size:12px}
+#home-ops #ho-dialog #prefs-apps .launcher-weather input{margin:0}
+#home-ops #ho-dialog #prefs-overview .dot-settings{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 0;margin:0;gap:6px;min-width:0}
+#home-ops #ho-dialog #prefs-overview .dot-settings label{padding:8px;gap:5px;font-size:12px}
+#home-ops #ho-dialog #prefs-overview .dot-settings input{margin:0}
+#home-ops #ho-dialog #prefs-overview .layout-heading{display:flex;align-items:center;justify-content:space-between}
+#home-ops #ho-dialog #prefs-overview .panel-editor{margin-top:4px;gap:2px}
+@media(max-width:500px){
+ #home-ops #ho-dialog #prefs-overview .dot-settings{grid-template-columns:1fr 1fr}
+ #home-ops #ho-dialog #prefs-apps .launcher-weather{gap:6px}
+}
+#home-ops #wx-header[hidden]{display:none}
+#home-ops #wx-header[hidden]+#ho-time{margin-left:auto}

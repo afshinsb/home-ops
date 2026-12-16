@@ -35,6 +35,28 @@ class DiscoveryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reviewed([dict(name='Test', href=href)])
 
+    def test_outage_does_not_replace_online_or_saved_photo(self):
+        def offline(*args):
+            raise OSError('offline')
+
+        with TemporaryDirectory() as directory:
+            profile = Profile(Path(directory), offline)
+            profile.studio = studio
+            self.assertEqual(profile.background('fixed', '1'), studio(None))
+            self.assertFalse(profile.image.exists())
+            profile.provider = lambda *_: ('81', b'photo')
+            saved = profile.background('fixed', '1')
+            self.assertEqual(saved, ('81', b'photo'))
+            profile.provider = offline
+            with self.assertRaises(OSError):
+                profile.background('shuffle', '1')
+            self.assertEqual(profile.background('fixed', '2'), saved)
+            local = profile.background('shuffle', '2', source='studio')
+            restored = Profile(Path(directory), offline)
+            restored.studio = studio
+            self.assertEqual(restored.background('fixed', '3'), local)
+            self.assertEqual(restored.photo['source'], 'studio')
+
     def test_wallpaper_sources(self):
         with TemporaryDirectory() as directory:
             profile = Profile(Path(directory), None)

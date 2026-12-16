@@ -4,6 +4,7 @@ import os
 import re
 import secrets
 import tempfile
+from http.client import HTTPException
 from threading import Lock
 from urllib.parse import urlsplit
 
@@ -199,6 +200,7 @@ class Profile:
         require(source in ('','online','studio','personal'))
         with self.photo_lock:
             current = self.photo.get('source',self.default_source)
+            initial = not source and not self.photo
             source = source or current
             if self.photo and source==current and (mode=='fixed' or (mode=='daily' and self.photo['day']==day)):
                 return self.photo['id'], self.image.read_bytes().split(b'\n',1)[1]
@@ -213,7 +215,13 @@ class Profile:
             elif source=='studio' and self.studio:
                 photo_id,body=self.studio(previous)
             else:
-                photo_id,body=self.provider(previous,preferred if not self.photo else None)
+                try:
+                    photo_id,body=self.provider(previous,preferred if not self.photo else None)
+                except (OSError, ValueError, HTTPException):
+                    # Do not persist a transient outage as a change of source.
+                    if initial and self.studio and source=='online':
+                        return self.studio(None)
+                    raise
             meta=dict(id=photo_id,day=day,source=source)
             if source=='personal':
                 meta['file']=selected.name

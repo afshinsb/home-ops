@@ -202,7 +202,10 @@ function setupExtras(frame){
       save();weatherUI.refresh();
       frame.querySelector('#weather-open').disabled=!weather.checked;
     };
-    frame.querySelector('#weather-open').onclick=()=>weatherUI.action('weather');
+    frame.querySelector('#weather-open').onclick=()=>{
+      weatherUI.action('weather');
+      if(document.getElementById('wx-manager')?.hidden)weatherUI.action('wx-edit');
+    };
   }
   const picker=frame.querySelector('#wallpaper-picker');
   if(!picker)return;
@@ -227,7 +230,10 @@ function setupExtras(frame){
     }
     if(source==='personal'){
       if(!await confirmEdit())return;
-      if(!await library('count')){files.click();return;}
+      if(!await library('count')){
+        status.textContent='Choose Add photos… to start your collection.';
+        files.click();return;
+      }
     }
     if(source!==wallpaperSource)await loadPhoto(true,source);
   }

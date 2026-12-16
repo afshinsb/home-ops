@@ -65,6 +65,8 @@ class PermissionTest(unittest.TestCase):
                 self.request(path, 401)
             self.request('/api/profile', 401, {}, 'profile')
             self.request('/api/background', 401, {}, 'photo')
+            self.request('/api/wallpapers', 401, {'op':'count'}, 'wallpapers')
+            self.request('/api/discovery', 401, kind='discovery')
             self.request('/api/restore', 401, {}, 'backup')
             self.request('/api/undo', 401, {}, 'backup')
             self.request('/api/connections',401,kind='connections')

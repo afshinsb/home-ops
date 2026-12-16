@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.6.3
+
+- New installations start with a real photo from Lorem Picsum after sign-in. Set `HOME_OPS_WALLPAPER=studio` before launch for local artwork. Existing selections are preserved.
+- Choose Online photos, Studio artwork or a personal collection in Settings → Wallpaper. A temporary provider outage no longer leaves a new dashboard without a background.
+- Move Weather and Manage cities into Settings → Launcher. Keep the sidebar in place when switching to Overview & Status.
+
 ## v1.6.2
 
 - Discover shortcut suggestions from opt-in Docker and host inventories, connected services and configured health URLs. Review addresses and import multiple apps together.

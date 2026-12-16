@@ -171,7 +171,9 @@ Docker suggestions use published web ports or explicit homeops.url and homeops.n
 
 ## Optional providers
 
-Shared setup uses local Studio artwork by default. Select **Settings → Wallpaper** for online photos or up to 12 personal images. The browser converts uploads to JPEG. Uploaded images are outside the JSON export. Keep a separate copy. **Settings → Dashboard → Weather** manages the header and cities. No location is guessed.
+New installations use **Online photos** with fixed rotation. After sign-in, the server requests a photo from Lorem Picsum. Shuffle fetches a different photo. Daily changes it with the UTC day. A failed first download displays temporary artwork and retries later. Existing choices are preserved on upgrade.
+
+Select **Settings → Wallpaper** and open the source menu on the preview to choose **Online photos**, **Studio artwork** (three offline designs), or **Add photos** for up to 12 personal images. To start offline set `HOME_OPS_WALLPAPER=studio` in the Compose .env file or the native server environment before first launch. The browser converts uploads to JPEG. Uploaded images are outside the JSON export. Keep a separate copy. **Settings → Launcher → Weather** manages the header and cities. No location is guessed.
 
 For classic browser-only mode use these flags individually or together.
 
@@ -227,7 +229,7 @@ Inside Docker the server listens on all container interfaces. Compose publishes 
 
 ### Verify the download
 
-Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.6.2.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
+Download the ZIP and matching `.sha256` file from the release. In the download directory run `sha256sum -c home-ops-1.6.3.zip.sha256` on Linux, substituting your version. On macOS use `shasum -a 256` and on Windows use `Get-FileHash` on the ZIP, then compare the result with the checksum file.
 
 ## Guided Docker maintenance
 

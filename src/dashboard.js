@@ -678,17 +678,18 @@ let photoUrl, photoBusy = false, retryPhotoAt = 0;
 const photoCache = 'home-ops-background-v1-'+(options.photos?'online':'local');
 const photoKey = '/current-wallpaper';
 
+let temporaryArtwork=false;
 let wallpaperSource=profile.photo?.source||(options.photos?'online':'studio');
 function photoControls() {
   const panel = document.getElementById('prefs-background');
   if (!panel) return;
   const off = state.photoMode === 'off';
   const link = panel.querySelector('#photo-source');
-  if (wallpaperSource==='online' && displayedPhoto && !off) link.href = 'https://picsum.photos/id/' + displayedPhoto + '/2560/1440.jpg';
+  if (!temporaryArtwork && wallpaperSource==='online' && displayedPhoto && !off) link.href = 'https://picsum.photos/id/' + displayedPhoto + '/2560/1440.jpg';
   else link.removeAttribute('href');
   const picker=panel.querySelector('#wallpaper-picker');
   if(picker){picker.disabled=photoBusy||off;picker.value=wallpaperSource;}
-  link.hidden=wallpaperSource!=='online';
+  link.hidden=temporaryArtwork||wallpaperSource!=='online';
   if(!link.hidden)link.textContent='Picsum';
   panel.querySelector('.photo-status').textContent = off ? '' : photoMessage;
   panel.querySelectorAll('input,button:not([data-action=preference])').forEach(el => el.disabled = off);
@@ -936,6 +937,12 @@ async function loadPhoto(shuffle = false, source = '') {
     await showPhoto(response, request);
     if(request===photoRequest){
       wallpaperSource=source||profile.photo?.source||wallpaperSource;
+      temporaryArtwork=wallpaperSource==='online' && response.headers.get('Content-Type')?.startsWith('image/svg');
+      if(temporaryArtwork){
+        photoMessage='Photos offline. Showing artwork until the next retry.';
+        retryPhotoAt=Date.now()+15*60000;
+        return;
+      }
       if(options.shared)profile.photo={...profile.photo,id:displayedPhoto,source:wallpaperSource};
     }
     if (request !== photoRequest) return;
@@ -954,7 +961,7 @@ async function loadPhoto(shuffle = false, source = '') {
   } catch {
     if (request !== photoRequest) return;
     photoMessage = displayedPhoto ? 'Couldn’t fetch a new photo. Keeping the current one.' : 'Photo unavailable. Try Shuffle.';
-    if (!shuffle) retryPhotoAt = Date.now() + 15 * 60000;
+    if (!shuffle || temporaryArtwork) retryPhotoAt = Date.now() + 15 * 60000;
   } finally {
     if (request === photoRequest) {
       photoBusy = false;
@@ -1253,12 +1260,11 @@ function accentButtons() {
 const settingsGroups=[
   ['Personalization',[
     ['appearance','Appearance','shapes','#8257d7','theme light dark paper accent color font typeface '+families.join(' ')],
-    ['background','Wallpaper','film','#268ab4','background photo blur rotation daily shuffle monochrome windows transparency tint'],
+    ['background','Wallpaper','film','#268ab4','background online photos picsum studio artwork upload personal blur rotation daily shuffle monochrome windows transparency tint'],
     ['icons','App Icons','grid','#d66b33','shape spacing horizontal vertical size scale']
   ]],
   ['Dashboard',[
-    ['apps','Launcher','boxes','#4878d8','setup wizard discover import apps layout category labels open links tabs width start page shelves dock grid list'],
-    ...(options.weather?[['weather','Weather','globe','#268ab4','city locations forecast temperature weather']]:[]),
+    ['apps','Launcher','boxes','#4878d8','setup wizard discover import apps layout category labels open links tabs width start page shelves dock grid list'+(options.weather?' weather city cities locations forecast temperature':'')],
     ['overview','Overview & Status','activity','#178c73','panels show hide widgets health dots indicators']
   ]],
   ['Administration',[
@@ -1305,11 +1311,6 @@ function settingsDialog(){
       <output id="icon-percent" for="icon-size">${state.iconSize}%</output>
       <button type="button" data-action="reset-size" aria-label="Reset app icon size" data-tip="Reset size">${icon('reset',14)}</button></div></div>
     </div></div>
-    <div class="pref-page" id="prefs-weather" hidden>
-      <label class="ho-setting"><strong>Show weather in header</strong><input id="weather-switch" type="checkbox" role="switch" ${state.showWeather?'checked':''}></label>
-      <div class="ho-setting"><strong>Locations</strong><button type="button" class="extra-control" id="weather-open" ${state.showWeather?'':'disabled'}>Manage cities ›</button></div>
-      <p class="extra-hint">City search and forecasts use Open-Meteo. Your device location stays private.</p>
-    </div>
     <div class="pref-page" id="prefs-apps" hidden>
       ${options.workspace?'<div class="ho-setting"><strong>Setup</strong><button type="button" class="extra-control" id="run-setup">Open setup wizard ›</button></div>':''}
     ${dimensionControl('contentWidth')}
@@ -1320,22 +1321,29 @@ function settingsDialog(){
     <label class="ho-setting"><strong>Open apps in a new tab</strong><input type="checkbox" id="open-tabs" role="switch" ${state.newTabs ? 'checked' : ''}></label>
     <label class="ho-setting"><strong>Start page</strong>
     <select id="ho-start-page">${sections.map(([id, label]) => `<option value="${id}" ${id === state.start ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+    ${options.weather?`<div class="ho-setting launcher-weather">
+      <label for="weather-switch"><strong>Weather</strong></label>
+      <button type="button" class="extra-control" id="weather-open" ${state.showWeather?'':'disabled'}>Manage cities ›</button>
+      <input id="weather-switch" type="checkbox" role="switch" ${state.showWeather?'checked':''}>
+    </div>`:''}
     </div><div class="pref-page" id="prefs-overview" hidden>
     <fieldset class="dot-settings"><legend>App status dots</legend>
       <label><input type="checkbox" id="all-dots">All</label>
       ${dotTypes.map(([tone, label]) => `<label><input type="checkbox" data-dot="${tone}" ${state.dots[tone] ? 'checked' : ''}><i class="lamp tone-${tone}"></i>${label}</label>`).join('')}
     </fieldset>
-    <div class="panel-editor"><strong>Overview layout</strong>
-      <p>Panels appear when data is available. Widths adapt to smaller screens.</p>
+    <div class="panel-editor">
+      <div class="layout-heading"><strong>Overview layout</strong>
+        <button type="button" id="panel-reset">Reset layout</button>
+      </div>
       <div id="panel-list">${layoutControls()}</div>
-      <button type="button" id="panel-reset">Reset layout</button></div>
+    </div>
     </div>
     <div class="pref-page" id="prefs-background" hidden>
       <div class="photo-preview">
         <div class="photo-sample"></div>
         <div class="photo-caption">
           ${options.workspace?`<select id="wallpaper-picker" aria-label="Wallpaper source">
-            <option value="studio">Studio</option><option value="online">Online · Picsum</option>
+            <option value="online">Online photos</option><option value="studio">Studio artwork</option>
             <option value="personal">Personal</option><option value="add">Add photos…</option>
             <option value="clear">Clear collection…</option></select>
             <input hidden id="wallpaper-files" type="file" multiple accept="image/jpeg,image/png,image/webp">`:''}

@@ -82,7 +82,7 @@ async function syncProfile() {
     const changed=k=>next[k] && next[k].revision!==profile[k]?.revision;
     if (['preferences','launcher','weather','boards'].some(k=>profile[k] && !next[k])) return location.reload();
     const prefs=changed('preferences'), layout=changed('launcher'), weather=changed('weather'), boards=changed('boards');
-    const photoChanged=next.photo?.id && next.photo.id!==displayedPhoto;
+    const photoChanged=next.photo?.id && (next.photo.id!==displayedPhoto || next.photo.source!==profile.photo?.source || temporaryArtwork);
     profile=next;
     if (prefs) {
       Object.assign(state,appearance(next.preferences.value));

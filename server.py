@@ -22,7 +22,7 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 
-VERSION = "1.6.2"
+VERSION = "1.6.3"
 ROOT = Path(__file__).resolve().parent
 PAGE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -248,7 +248,12 @@ def serve(args):
         namespace = ('demo' if args.demo else 'local') + ('-photos' if args.photos else '-studio')
         profile = Profile(args.profile_dir / namespace, random_photo)
         profile.studio = studio
+        # Keep the storage namespace and legacy wallpaper choices across upgrades.
         profile.default_source = 'online' if args.photos else 'studio'
+        if args.setup and not args.photos and not profile.photo:
+            profile.default_source = os.getenv('HOME_OPS_WALLPAPER','online').strip().lower()
+            if profile.default_source not in ('online','studio'):
+                raise SystemExit('HOME_OPS_WALLPAPER must be online or studio.')
     checks = HealthChecks('' if args.demo else os.getenv('HOME_OPS_HEALTH_URLS', ''))
     options = dict(setup=args.setup, healthUrls=list(checks.urls), updates=args.updates, shared=bool(profile), version=VERSION, demo=args.demo, weather=args.weather, photos=args.photos)
     src = ROOT/'src'
@@ -262,6 +267,8 @@ def serve(args):
         raise SystemExit(str(error)) from None
     except (ValueError, KeyError, TypeError, RecursionError):
         raise SystemExit('Check the server integration configuration against docs/integrations.md') from None
+    if args.setup:
+        options['photos'] = profile.default_source == 'online'
     options['workspace'] = bool(profile and not args.demo)
     options['weather'] = args.weather or options['workspace']
     hosts = Hosts(profile.file.parent/'agents.json', config['hosts']) if options['workspace'] else None
